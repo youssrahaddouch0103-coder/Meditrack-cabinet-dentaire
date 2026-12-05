@@ -58,6 +58,18 @@ export const routes: Routes = [
         component: AdminRendezVousComponent
       },
       {
+        path: 'patients',
+        canActivate: [roleGuard],
+        data: { roles: ADMIN_PAGE_ROLES['patients'] },
+        loadComponent: () => import('./pages/admin/patients/admin-patients.component').then(m => m.AdminPatientsComponent)
+      },
+      {
+        path: 'patients/:id',
+        canActivate: [roleGuard],
+        data: { roles: ADMIN_PAGE_ROLES['patients'] },
+        loadComponent: () => import('./pages/admin/patients/admin-patient-detail.component').then(m => m.AdminPatientDetailComponent)
+      },
+      {
         path: 'soins',
         canActivate: [roleGuard],
         data: { roles: ADMIN_PAGE_ROLES['soins'] },
