@@ -87,3 +87,96 @@ describe('POST /api/patients', () => {
     expect(await Patient.countDocuments()).toBe(0);
   });
 });
+
+describe('Numéro de dossier', () => {
+  it('attribue un numéro unique et croissant à chaque dossier', async () => {
+    const { auth } = await createUser('dentiste');
+    const first = await request(app).post('/api/patients').set(auth).send(valid).expect(201);
+    const second = await request(app).post('/api/patients').set(auth).send(valid).expect(201);
+    expect(first.body.patient.fileNumber).toMatch(/^P-\d{6}$/);
+    expect(second.body.patient.fileNumber).not.toBe(first.body.patient.fileNumber);
+    expect(Number(second.body.patient.fileNumber.slice(2))).toBe(Number(first.body.patient.fileNumber.slice(2)) + 1);
+  });
+});
+
+describe('GET /api/patients', () => {
+  async function seedPatients(dentist) {
+    const names = [['Amine', 'Benali'], ['Sara', 'Alaoui'], ['Yasmine', 'Benjelloun'], ['Omar', 'Chraibi']];
+    const created = [];
+    for (const [firstName, lastName] of names) {
+      created.push(await Patient.create({ firstName, lastName, birthDate: '1990-01-01', phone: '0600000000', createdBy: dentist.id }));
+    }
+    return created;
+  }
+
+  it('liste les dossiers triés par nom, avec la pagination', async () => {
+    const { user, auth } = await createUser('dentiste');
+    await seedPatients(user);
+    const { body, headers } = await request(app).get('/api/patients?limit=3').set(auth).expect(200);
+    expect(headers['cache-control']).toBe('no-store');
+    expect(body).toMatchObject({ page: 1, limit: 3, total: 4, pages: 2 });
+    expect(body.patients.map((p) => p.lastName)).toEqual(['Alaoui', 'Benali', 'Benjelloun']);
+    expect(body.patients[0]).not.toHaveProperty('medicalHistory');
+    const page2 = await request(app).get('/api/patients?limit=3&page=2').set(auth).expect(200);
+    expect(page2.body.patients.map((p) => p.lastName)).toEqual(['Chraibi']);
+  });
+
+  it('recherche par nom, prénom ou numéro de dossier, sans tenir compte de la casse', async () => {
+    const { user, auth } = await createUser('assistant');
+    const patients = await seedPatients(user);
+    const byName = await request(app).get('/api/patients?search=benj').set(auth).expect(200);
+    expect(byName.body.patients.map((p) => p.lastName)).toEqual(['Benjelloun']);
+    const byFull = await request(app).get('/api/patients?search=amine%20ben').set(auth).expect(200);
+    expect(byFull.body.patients.map((p) => p.lastName)).toEqual(['Benali']);
+    const byNumber = await request(app).get(`/api/patients?search=${patients[3].fileNumber}`).set(auth).expect(200);
+    expect(byNumber.body.patients.map((p) => p.lastName)).toEqual(['Chraibi']);
+  });
+
+  it('traite les caractères spéciaux de la recherche comme du texte', async () => {
+    const { user, auth } = await createUser('dentiste');
+    await seedPatients(user);
+    const { body } = await request(app).get('/api/patients?search=.*').set(auth).expect(200);
+    expect(body.total).toBe(0);
+  });
+
+  it('refuse une pagination invalide', async () => {
+    const { auth } = await createUser('dentiste');
+    await request(app).get('/api/patients?page=0').set(auth).expect(400);
+    await request(app).get('/api/patients?limit=500').set(auth).expect(400);
+  });
+
+  it.each(['patient', 'admin'])('refuse la liste au rôle %s', async (role) => {
+    const { auth } = await createUser(role);
+    await request(app).get('/api/patients').set(auth).expect(403);
+  });
+
+  it('répond 401 sans connexion', async () => {
+    await request(app).get('/api/patients').expect(401);
+  });
+});
+
+describe('GET /api/patients/:id', () => {
+  it('renvoie la fiche complète au dentiste et à l\'assistant(e)', async () => {
+    const dentist = await createUser('dentiste');
+    const { body: created } = await request(app).post('/api/patients').set(dentist.auth).send(valid).expect(201);
+    for (const { auth } of [dentist, await createUser('assistant')]) {
+      const { body } = await request(app).get(`/api/patients/${created.patient.id}`).set(auth).expect(200);
+      expect(body.patient).toMatchObject({ fileNumber: created.patient.fileNumber, allergies: ['Allergie fictive'] });
+      expect(body.patient.odontogram).toHaveLength(32);
+      expect(body.patient.createdBy).toMatchObject({ firstName: 'Test', lastName: 'dentiste' });
+    }
+  });
+
+  it('répond 404 pour un dossier inconnu et 400 pour un identifiant invalide', async () => {
+    const { auth } = await createUser('dentiste');
+    await request(app).get('/api/patients/507f1f77bcf86cd799439011').set(auth).expect(404);
+    await request(app).get('/api/patients/abc').set(auth).expect(400);
+  });
+
+  it('refuse la fiche à un patient', async () => {
+    const dentist = await createUser('dentiste');
+    const { body } = await request(app).post('/api/patients').set(dentist.auth).send(valid).expect(201);
+    const { auth } = await createUser('patient');
+    await request(app).get(`/api/patients/${body.patient.id}`).set(auth).expect(403);
+  });
+});

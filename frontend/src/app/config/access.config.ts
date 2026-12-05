@@ -7,6 +7,7 @@ export const STAFF_ROLES: Role[] = ['admin', 'dentiste', 'assistant'];
 export const ADMIN_PAGE_ROLES: Record<string, Role[]> = {
   'tableau-de-bord': STAFF_ROLES,
   'rendez-vous': ['admin', 'dentiste', 'assistant'],
+  patients: ['dentiste', 'assistant'],
   soins: ['admin'],
   messages: ['admin'],
   avis: ['admin'],

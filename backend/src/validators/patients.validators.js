@@ -1,4 +1,4 @@
-const { body } = require('express-validator');
+const { body, param, query } = require('express-validator');
 
 const requiredName = (field, label) => body(field)
   .isString().withMessage(`${label} obligatoire`).bail()
@@ -35,3 +35,11 @@ exports.create = [
       .withMessage('Une entrée doit contenir entre 1 et 300 caractères')
   ])
 ];
+
+exports.list = [
+  query('search').optional().isString().bail().trim().isLength({ max: 60 }).withMessage('Recherche trop longue'),
+  query('page').optional().isInt({ min: 1 }).withMessage('Page invalide').toInt(),
+  query('limit').optional().isInt({ min: 1, max: 50 }).withMessage('Limite entre 1 et 50').toInt()
+];
+
+exports.byId = [param('id').isMongoId().withMessage('Identifiant invalide')];
