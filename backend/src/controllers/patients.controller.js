@@ -40,8 +40,45 @@ exports.list = async (req, res) => {
   });
 };
 
+const WHO = 'firstName lastName title';
+
 exports.getById = async (req, res) => {
-  const patient = await Patient.findById(req.params.id).populate('createdBy', 'firstName lastName title');
+  const patient = await Patient.findById(req.params.id)
+    .populate('createdBy', WHO)
+    .populate('history.by', WHO);
   if (!patient) throw ApiError.notFound('Dossier patient introuvable');
+  res.set('Cache-Control', 'no-store').json({ patient });
+};
+
+const MEDICAL_FIELDS = ['medicalHistory', 'allergies', 'ongoingTreatments'];
+const sameList = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
+
+exports.update = async (req, res) => {
+  const fields = matchedData(req, { locations: ['body'] });
+  const patient = await Patient.findById(req.params.id);
+  if (!patient) throw ApiError.notFound('Dossier patient introuvable');
+
+  // Rubriques réellement modifiées (on n'enregistre rien si rien n'a changé)
+  const changed = [];
+  for (const field of MEDICAL_FIELDS) {
+    if (fields[field] !== undefined && !sameList(patient[field], fields[field])) {
+      patient.set(field, fields[field]);
+      changed.push(field);
+    }
+  }
+  for (const { number, status } of fields.odontogram || []) {
+    const tooth = patient.odontogram.find((t) => t.number === number);
+    if (tooth && tooth.status !== status) {
+      tooth.status = status;
+      changed.push(`dent ${number}`);
+    }
+  }
+
+  if (changed.length > 0) {
+    patient.history.push({ by: req.user.id, fields: changed });
+    await patient.save();
+  }
+
+  await patient.populate([{ path: 'createdBy', select: WHO }, { path: 'history.by', select: WHO }]);
   res.set('Cache-Control', 'no-store').json({ patient });
 };

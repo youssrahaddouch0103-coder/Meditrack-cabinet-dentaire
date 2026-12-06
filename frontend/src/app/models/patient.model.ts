@@ -18,13 +18,37 @@ export interface PatientSummary {
   updatedAt: string;
 }
 
+/** Auteur d'une action (dossier créé ou modifié). */
+export interface Author {
+  id: EntityId;
+  firstName: string;
+  lastName: string;
+  title?: string;
+}
+
+/** Une modification du dossier : qui, quand, et quelles rubriques (jamais les valeurs). */
+export interface HistoryEntry {
+  at: string;
+  by: Author | null;
+  fields: string[];
+}
+
 export interface Patient extends PatientSummary {
   address?: string;
   medicalHistory: string[];
   ongoingTreatments: string[];
   odontogram: Tooth[];
-  createdBy?: { id: EntityId; firstName: string; lastName: string; title?: string };
+  history?: HistoryEntry[];
+  createdBy?: Author;
   createdAt: string;
+}
+
+/** Ce que le dentiste peut modifier : rubriques médicales et état des dents. */
+export interface PatientUpdate {
+  medicalHistory?: string[];
+  allergies?: string[];
+  ongoingTreatments?: string[];
+  odontogram?: Tooth[];
 }
 
 export interface PatientPage {
@@ -35,7 +59,21 @@ export interface PatientPage {
   pages: number;
 }
 
+/** États possibles d'une dent (les mêmes que côté API). */
+export const TOOTH_STATUSES = [
+  'non-renseigne', 'saine', 'carie', 'obturee', 'couronne',
+  'devitalisee', 'implant', 'absente', 'a-surveiller'
+];
+
 /** Libellés des états d'une dent ; tout état inconnu s'affiche tel quel. */
 export const TOOTH_STATUS_LABELS: Record<string, string> = {
-  'non-renseigne': 'Non renseigné'
+  'non-renseigne': 'Non renseigné',
+  'saine': 'Saine',
+  'carie': 'Carie',
+  'obturee': 'Obturée',
+  'couronne': 'Couronne',
+  'devitalisee': 'Dévitalisée',
+  'implant': 'Implant',
+  'absente': 'Absente',
+  'a-surveiller': 'À surveiller'
 };

@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { EntityId } from '../models/common.model';
-import { Patient, PatientPage } from '../models/patient.model';
+import { Patient, PatientPage, PatientUpdate } from '../models/patient.model';
 
 @Injectable({ providedIn: 'root' })
 export class PatientService {
@@ -20,5 +20,10 @@ export class PatientService {
 
   get(id: EntityId): Observable<Patient> {
     return this.http.get<{ patient: Patient }>(`${this.url}/${id}`).pipe(map((res) => res.patient));
+  }
+
+  /** Mise à jour par le dentiste : seules les rubriques envoyées changent. */
+  update(id: EntityId, changes: PatientUpdate): Observable<Patient> {
+    return this.http.put<{ patient: Patient }>(`${this.url}/${id}`, changes).pipe(map((res) => res.patient));
   }
 }

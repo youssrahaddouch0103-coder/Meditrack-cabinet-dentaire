@@ -37,4 +37,14 @@ describe('PatientService', () => {
     http.expectOne('/api/patients/abc').flush({ patient: { id: 'abc', fileNumber: 'P-000001' } });
     expect(fileNumber).toBe('P-000001');
   });
+
+  it('envoie les modifications en PUT et renvoie le dossier mis à jour', () => {
+    let allergies: string[] | undefined;
+    service.update('abc', { allergies: ['Latex'] }).subscribe((p) => (allergies = p.allergies));
+    const req = http.expectOne('/api/patients/abc');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ allergies: ['Latex'] });
+    req.flush({ patient: { id: 'abc', allergies: ['Latex'] } });
+    expect(allergies).toEqual(['Latex']);
+  });
 });
