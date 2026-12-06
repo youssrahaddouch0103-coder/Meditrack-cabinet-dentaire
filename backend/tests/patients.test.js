@@ -180,3 +180,127 @@ describe('GET /api/patients/:id', () => {
     await request(app).get(`/api/patients/${body.patient.id}`).set(auth).expect(403);
   });
 });
+
+describe('PUT /api/patients/:id', () => {
+  async function createPatient(dentist) {
+    return Patient.create({
+      firstName: 'Sara', lastName: 'Alaoui', birthDate: '1990-05-01', phone: '0600000000',
+      allergies: ['Latex'], createdBy: dentist.id
+    });
+  }
+
+  it('met à jour les rubriques médicales et l\'état d\'une dent, puis l\'inscrit dans l\'historique', async () => {
+    const { user, auth } = await createUser('dentiste');
+    const patient = await createPatient(user);
+    const { body, headers } = await request(app).put(`/api/patients/${patient.id}`).set(auth).send({
+      medicalHistory: ['Diabète de type 2'],
+      allergies: ['Pénicilline', 'Latex'],
+      ongoingTreatments: ['Metformine'],
+      odontogram: [{ number: 16, status: 'carie' }]
+    }).expect(200);
+
+    expect(headers['cache-control']).toBe('no-store');
+    expect(body.patient).toMatchObject({
+      medicalHistory: ['Diabète de type 2'],
+      allergies: ['Pénicilline', 'Latex'],
+      ongoingTreatments: ['Metformine']
+    });
+    expect(body.patient.odontogram.find((t) => t.number === 16).status).toBe('carie');
+    expect(body.patient.odontogram.find((t) => t.number === 17).status).toBe('non-renseigne');
+    expect(body.patient.history).toHaveLength(1);
+    expect(body.patient.history[0].by).toMatchObject({ id: user.id, firstName: 'Test', lastName: 'dentiste' });
+    expect(body.patient.history[0].fields).toEqual(['medicalHistory', 'allergies', 'ongoingTreatments', 'dent 16']);
+    expect(new Date(body.patient.history[0].at).getTime()).toBeGreaterThan(Date.now() - 60000);
+
+    const saved = await Patient.findById(patient.id);
+    expect(saved.allergies).toEqual(['Pénicilline', 'Latex']);
+    expect(saved.history).toHaveLength(1);
+  });
+
+  it('ne modifie que les rubriques envoyées', async () => {
+    const { user, auth } = await createUser('dentiste');
+    const patient = await createPatient(user);
+    const { body } = await request(app).put(`/api/patients/${patient.id}`).set(auth)
+      .send({ ongoingTreatments: ['Aspirine'] }).expect(200);
+    expect(body.patient.allergies).toEqual(['Latex']);
+    expect(body.patient.ongoingTreatments).toEqual(['Aspirine']);
+    expect(body.patient.history[0].fields).toEqual(['ongoingTreatments']);
+  });
+
+  it('ne recopie jamais les valeurs médicales dans l\'historique', async () => {
+    const { user, auth } = await createUser('dentiste');
+    const patient = await createPatient(user);
+    await request(app).put(`/api/patients/${patient.id}`).set(auth).send({ allergies: ['Pénicilline'] }).expect(200);
+    const saved = await Patient.findById(patient.id).lean();
+    expect(JSON.stringify(saved.history)).not.toContain('Pénicilline');
+  });
+
+  it('n\'ajoute rien à l\'historique quand rien n\'a changé', async () => {
+    const { user, auth } = await createUser('dentiste');
+    const patient = await createPatient(user);
+    const { body } = await request(app).put(`/api/patients/${patient.id}`).set(auth)
+      .send({ allergies: ['Latex'], odontogram: [{ number: 11, status: 'non-renseigne' }] }).expect(200);
+    expect(body.patient.history).toEqual([]);
+  });
+
+  it('conserve chaque modification dans l\'ordre, avec son auteur', async () => {
+    const first = await createUser('dentiste');
+    const second = await createUser('dentiste');
+    const patient = await createPatient(first.user);
+    await request(app).put(`/api/patients/${patient.id}`).set(first.auth).send({ allergies: ['Latex', 'Iode'] }).expect(200);
+    await request(app).put(`/api/patients/${patient.id}`).set(second.auth)
+      .send({ odontogram: [{ number: 36, status: 'couronne' }, { number: 37, status: 'saine' }] }).expect(200);
+    const { body } = await request(app).get(`/api/patients/${patient.id}`).set(second.auth).expect(200);
+    expect(body.patient.history.map((h) => h.by.id)).toEqual([first.user.id, second.user.id]);
+    expect(body.patient.history[1].fields).toEqual(['dent 36', 'dent 37']);
+  });
+
+  it.each([
+    ['aucune modification', {}],
+    ['une liste d\'allergies qui n\'est pas une liste', { allergies: 'Latex' }],
+    ['une entrée vide', { allergies: ['  '] }],
+    ['une entrée trop longue', { medicalHistory: ['x'.repeat(301)] }],
+    ['un numéro de dent inconnu', { odontogram: [{ number: 19, status: 'carie' }] }],
+    ['un état de dent inconnu', { odontogram: [{ number: 16, status: 'cassee' }] }],
+    ['la même dent deux fois', { odontogram: [{ number: 16, status: 'carie' }, { number: 16, status: 'saine' }] }]
+  ])('refuse : %s', async (_label, payload) => {
+    const { user, auth } = await createUser('dentiste');
+    const patient = await createPatient(user);
+    await request(app).put(`/api/patients/${patient.id}`).set(auth).send(payload).expect(400);
+    const saved = await Patient.findById(patient.id);
+    expect(saved.allergies).toEqual(['Latex']);
+    expect(saved.history).toHaveLength(0);
+  });
+
+  it('ignore les champs qui ne sont pas modifiables ici', async () => {
+    const { user, auth } = await createUser('dentiste');
+    const patient = await createPatient(user);
+    const { body } = await request(app).put(`/api/patients/${patient.id}`).set(auth)
+      .send({ allergies: ['Iode'], lastName: 'Pirate', history: [], createdBy: null }).expect(200);
+    expect(body.patient.lastName).toBe('Alaoui');
+    expect(body.patient.history).toHaveLength(1);
+    expect(body.patient.createdBy).toMatchObject({ id: user.id });
+  });
+
+  it('répond 404 pour un dossier inconnu et 400 pour un identifiant invalide', async () => {
+    const { auth } = await createUser('dentiste');
+    await request(app).put('/api/patients/507f1f77bcf86cd799439011').set(auth).send({ allergies: ['Latex'] }).expect(404);
+    await request(app).put('/api/patients/abc').set(auth).send({ allergies: ['Latex'] }).expect(400);
+  });
+
+  it('répond 401 sans connexion', async () => {
+    const { user } = await createUser('dentiste');
+    const patient = await createPatient(user);
+    await request(app).put(`/api/patients/${patient.id}`).send({ allergies: [] }).expect(401);
+  });
+
+  it.each(['assistant', 'patient', 'admin'])('refuse la modification au rôle %s', async (role) => {
+    const dentist = await createUser('dentiste');
+    const patient = await createPatient(dentist.user);
+    const { auth } = await createUser(role);
+    await request(app).put(`/api/patients/${patient.id}`).set(auth).send({ allergies: ['Iode'] }).expect(403);
+    const saved = await Patient.findById(patient.id);
+    expect(saved.allergies).toEqual(['Latex']);
+    expect(saved.history).toHaveLength(0);
+  });
+});

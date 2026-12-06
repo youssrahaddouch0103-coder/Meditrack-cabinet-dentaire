@@ -1,4 +1,5 @@
 const { body, param, query } = require('express-validator');
+const Patient = require('../models/Patient');
 
 const requiredName = (field, label) => body(field)
   .isString().withMessage(`${label} obligatoire`).bail()
@@ -43,3 +44,29 @@ exports.list = [
 ];
 
 exports.byId = [param('id').isMongoId().withMessage('Identifiant invalide')];
+
+// Mise à jour : seules les rubriques médicales et l'état des dents sont modifiables.
+// Les rubriques envoyées remplacent les anciennes ; celles qui sont absentes restent telles quelles.
+exports.update = [
+  ...exports.byId,
+  body().custom((data) => {
+    if (!data || typeof data !== 'object') return false;
+    return [...medicalFields, 'odontogram'].some((field) => data[field] !== undefined);
+  }).withMessage('Aucune modification fournie'),
+  ...medicalFields.flatMap((field) => [
+    body(field).optional().isArray({ max: 50 }).withMessage('Liste attendue (50 entrées maximum)'),
+    body(`${field}.*`)
+      .isString().bail().trim().isLength({ min: 1, max: 300 })
+      .withMessage('Une entrée doit contenir entre 1 et 300 caractères')
+  ]),
+  body('odontogram').optional().isArray({ min: 1, max: 32 }).withMessage('Liste de 1 à 32 dents attendue'),
+  body('odontogram.*.number')
+    .isInt().bail().toInt()
+    .isIn(Patient.TOOTH_NUMBERS).withMessage('Numéro de dent inconnu (numérotation FDI)'),
+  body('odontogram.*.status')
+    .isString().bail().isIn(Patient.TOOTH_STATUSES).withMessage('État de dent inconnu'),
+  body('odontogram').optional().custom((teeth) => {
+    const numbers = Array.isArray(teeth) ? teeth.map((t) => t && t.number) : [];
+    return new Set(numbers).size === numbers.length;
+  }).withMessage('Une même dent ne peut apparaître qu\'une fois')
+];

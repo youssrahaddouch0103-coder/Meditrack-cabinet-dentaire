@@ -14,4 +14,7 @@ router.get('/:id', authorize('dentiste', 'assistant'), validate(rules.byId), asy
 
 router.post('/', authorize('dentiste'), validate(rules.create), asyncHandler(patients.create));
 
+// Mise à jour réservée au dentiste (rubriques médicales et état des dents)
+router.put('/:id', authorize('dentiste'), validate(rules.update), asyncHandler(patients.update));
+
 module.exports = router;
