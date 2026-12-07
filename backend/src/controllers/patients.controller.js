@@ -1,13 +1,19 @@
 const { matchedData } = require('express-validator');
 const Patient = require('../models/Patient');
+const AccessLog = require('../models/AccessLog');
 const ApiError = require('../utils/ApiError');
 
-const LIST_FIELDS = 'fileNumber firstName lastName birthDate phone email allergies updatedAt';
+// allergiesEnc : la liste affiche les allergies, qui sont déchiffrées à la lecture
+const LIST_FIELDS = 'fileNumber firstName lastName birthDate phone email allergiesEnc updatedAt';
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const logAccess = (req, patientId, action, fields = []) =>
+  AccessLog.create({ user: req.user.id, patient: patientId, action, fields, ip: req.ip });
 
 exports.create = async (req, res) => {
   const fields = matchedData(req, { locations: ['body'] });
   const patient = await Patient.create({ ...fields, createdBy: req.user.id });
+  await logAccess(req, patient.id, 'creation');
   res.set('Cache-Control', 'no-store').status(201).json({ patient });
 };
 
@@ -47,10 +53,10 @@ exports.getById = async (req, res) => {
     .populate('createdBy', WHO)
     .populate('history.by', WHO);
   if (!patient) throw ApiError.notFound('Dossier patient introuvable');
+  await logAccess(req, patient.id, 'consultation');
   res.set('Cache-Control', 'no-store').json({ patient });
 };
 
-const MEDICAL_FIELDS = ['medicalHistory', 'allergies', 'ongoingTreatments'];
 const sameList = (a, b) => a.length === b.length && a.every((item, i) => item === b[i]);
 
 exports.update = async (req, res) => {
@@ -60,7 +66,7 @@ exports.update = async (req, res) => {
 
   // Rubriques réellement modifiées (on n'enregistre rien si rien n'a changé)
   const changed = [];
-  for (const field of MEDICAL_FIELDS) {
+  for (const field of Patient.ENCRYPTED_FIELDS) {
     if (fields[field] !== undefined && !sameList(patient[field], fields[field])) {
       patient.set(field, fields[field]);
       changed.push(field);
@@ -77,8 +83,18 @@ exports.update = async (req, res) => {
   if (changed.length > 0) {
     patient.history.push({ by: req.user.id, fields: changed });
     await patient.save();
+    await logAccess(req, patient.id, 'modification', changed);
   }
 
   await patient.populate([{ path: 'createdBy', select: WHO }, { path: 'history.by', select: WHO }]);
   res.set('Cache-Control', 'no-store').json({ patient });
+};
+
+// Journal des accès d'un dossier (les 100 plus récents)
+exports.accessLog = async (req, res) => {
+  const exists = await Patient.exists({ _id: req.params.id });
+  if (!exists) throw ApiError.notFound('Dossier patient introuvable');
+  const entries = await AccessLog.find({ patient: req.params.id })
+    .sort({ at: -1 }).limit(100).populate('user', WHO);
+  res.set('Cache-Control', 'no-store').json({ entries });
 };
