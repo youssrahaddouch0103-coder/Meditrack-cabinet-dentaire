@@ -2,7 +2,8 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 const app = require('../src/app');
 const env = require('../src/config/env');
-const { encrypt, decrypt } = require('../src/utils/fieldCrypto');
+const encryptPatientMedicalFields = require('../src/migrations/encryptPatientMedicalFields');
+const { encrypt, decrypt, encryptJson } = require('../src/utils/fieldCrypto');
 const { createUser } = require('./helpers');
 
 const sensitive = {
@@ -75,6 +76,65 @@ describe('chiffrement AES des champs médicaux (MTD-19)', () => {
     const list = await request(app).get('/api/patients?search=Chiffre').set(auth).expect(200);
     const found = list.body.patients.find((p) => p.id === body.patient.id);
     expect(found.allergies).toEqual(['Pénicilline fictive']);
+  });
+});
+
+describe('migration des dossiers patients (MTD-19)', () => {
+  it('préserve les rubriques existantes et ne rechiffre pas après un redémarrage', async () => {
+    const { user, auth } = await createUser('dentiste');
+    const patients = mongoose.connection.collection('patients');
+    const { insertedId } = await patients.insertOne({
+      ...sensitive,
+      birthDate: new Date(sensitive.birthDate),
+      createdBy: user._id
+    });
+
+    expect(await encryptPatientMedicalFields()).toBe(1);
+    const migrated = await patients.findOne({ _id: insertedId });
+    for (const field of ['medicalHistory', 'allergies', 'ongoingTreatments']) {
+      expect(migrated[field]).toBeUndefined();
+      expect(migrated[`${field}Enc`]).toMatch(/^enc:v1:/);
+    }
+
+    const { body } = await request(app).get(`/api/patients/${insertedId}`).set(auth).expect(200);
+    expect(body.patient).toMatchObject({
+      medicalHistory: sensitive.medicalHistory,
+      allergies: sensitive.allergies,
+      ongoingTreatments: sensitive.ongoingTreatments
+    });
+    expect(await encryptPatientMedicalFields()).toBe(0);
+    expect(await patients.findOne({ _id: insertedId })).toEqual(migrated);
+  });
+
+  it('conserve une rubrique déjà chiffrée quand une ancienne valeur coexiste', async () => {
+    const patients = mongoose.connection.collection('patients');
+    const allergiesEnc = encryptJson(['Allergie fictive à jour']);
+    const { insertedId } = await patients.insertOne({
+      allergies: ['Allergie fictive obsolète'],
+      allergiesEnc,
+      medicalHistory: null,
+      medicalHistoryEnc: null
+    });
+
+    expect(await encryptPatientMedicalFields()).toBe(1);
+    const migrated = await patients.findOne({ _id: insertedId });
+    expect(migrated.allergiesEnc).toBe(allergiesEnc);
+    expect(migrated.allergies).toBeUndefined();
+    expect(migrated.medicalHistory).toBeUndefined();
+    expect(migrated.medicalHistoryEnc).toMatch(/^enc:v1:/);
+  });
+
+  it('garde le document intact si une rubrique préexistante est illisible', async () => {
+    const patients = mongoose.connection.collection('patients');
+    const original = {
+      medicalHistory: ['Antécédent fictif'],
+      allergies: ['Allergie fictive historique'],
+      allergiesEnc: 'chiffrement-invalide'
+    };
+    const { insertedId } = await patients.insertOne(original);
+
+    await expect(encryptPatientMedicalFields()).rejects.toThrow();
+    expect(await patients.findOne({ _id: insertedId })).toEqual({ ...original, _id: insertedId });
   });
 });
 
