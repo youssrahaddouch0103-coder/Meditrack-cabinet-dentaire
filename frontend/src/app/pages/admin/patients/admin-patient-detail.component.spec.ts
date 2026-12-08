@@ -19,7 +19,7 @@ function setup(role: 'dentiste' | 'assistant', result: any = of(patient), update
     providers: [
       provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'p1' }) } } },
-      { provide: PatientService, useValue: { get: () => result, update } },
+      { provide: PatientService, useValue: { get: () => result, update, getAccount: () => of(null), linkAccount: () => of(null), unlinkAccount: () => of(null) } },
       { provide: AuthService, useValue: { hasRole: (...roles: string[]) => roles.includes(role) } }
     ]
   });

@@ -47,4 +47,21 @@ describe('PatientService', () => {
     req.flush({ patient: { id: 'abc', allergies: ['Latex'] } });
     expect(allergies).toEqual(['Latex']);
   });
+
+  it('rattache un compte patient par e-mail', () => {
+    service.linkAccount('p1', 'sara@example.com').subscribe();
+    const req = http.expectOne('/api/patients/p1/account');
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body).toEqual({ email: 'sara@example.com' });
+    req.flush({ account: { id: 'u1' } });
+  });
+
+  it('demande son propre dossier et le PDF en binaire', () => {
+    service.getMine().subscribe();
+    http.expectOne('/api/me/dossier').flush({ patient: { id: 'p1' } });
+    service.downloadMinePdf().subscribe();
+    const req = http.expectOne('/api/me/dossier/pdf');
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob());
+  });
 });

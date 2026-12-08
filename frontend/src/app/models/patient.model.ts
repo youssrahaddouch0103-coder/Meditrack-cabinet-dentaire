@@ -77,3 +77,11 @@ export const TOOTH_STATUS_LABELS: Record<string, string> = {
   'absente': 'Absente',
   'a-surveiller': 'À surveiller'
 };
+
+/** Compte en ligne d'un patient, rattaché à son dossier par le dentiste. */
+export interface LinkedAccount {
+  id: EntityId;
+  firstName: string;
+  lastName: string;
+  email: string;
+}

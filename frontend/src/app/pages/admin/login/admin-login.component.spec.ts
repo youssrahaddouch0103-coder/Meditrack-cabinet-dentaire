@@ -51,11 +51,11 @@ describe('AdminLoginComponent', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith('/admin/tableau-de-bord');
   });
 
-  it('renvoie un patient vers le site public', () => {
+  it('renvoie un patient vers son espace « Mon dossier »', () => {
     fill();
     component.onSubmit();
     http.expectOne('/api/auth/login').flush({ token: fakeJwt('patient'), tokenType: 'Bearer', email: 'p@b.ma', role: 'patient' });
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/');
+    expect(router.navigateByUrl).toHaveBeenCalledWith('/mon-dossier');
   });
 
   it('refuse un code qui n’a pas 6 chiffres', () => {

@@ -1,12 +1,14 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 import { ThemeService } from '../../services/theme.service';
 import { CABINET_INFO } from '../../config/cabinet.config';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.scss'
 })
@@ -24,7 +26,12 @@ export class NavbarComponent {
     { id: 'contact', label: 'Contact' }
   ];
 
-  constructor(public themeService: ThemeService) {}
+  constructor(public themeService: ThemeService, private auth: AuthService) {}
+
+  /** Lien « Mon dossier » affiché quand un patient est connecté. */
+  get isPatient(): boolean {
+    return this.auth.isLoggedIn() && this.auth.hasRole('patient');
+  }
 
   toggleMenu() {
     this.isMenuOpen = !this.isMenuOpen;

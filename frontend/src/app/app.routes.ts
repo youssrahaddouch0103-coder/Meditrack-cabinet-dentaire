@@ -19,6 +19,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/register/register.component').then(m => m.RegisterComponent)
   },
   {
+    path: 'mon-dossier',
+    canActivate: [roleGuard],
+    data: { roles: ['patient'] },
+    loadComponent: () => import('./pages/my-record/my-record.component').then(m => m.MyRecordComponent)
+  },
+  {
     path: 'admin/connexion',
     component: AdminLoginComponent
   },

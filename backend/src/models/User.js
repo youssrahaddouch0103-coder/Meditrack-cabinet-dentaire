@@ -23,6 +23,8 @@ const userSchema = new mongoose.Schema(
     // Renseignés pour les dentistes uniquement
     specialty: { type: mongoose.Schema.Types.ObjectId, ref: 'Specialty' },
     title: { type: String, trim: true, maxlength: 80 },
+    // Compte patient : dossier médical rattaché par le dentiste (MTD-18)
+    patientRecord: { type: mongoose.Schema.Types.ObjectId, ref: 'Patient', unique: true, sparse: true },
     active: { type: Boolean, default: true },
     lastLoginAt: Date,
     // Blocage temporaire après trop d'échecs au code 2FA
