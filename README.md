@@ -24,7 +24,7 @@ backend/        API Express + Mongoose
 ## Démarrer en local
 
 ```bash
-cp .env.example .env          # puis remplir JWT_SECRET et ADMIN_PASSWORD
+cp .env.example .env          # puis remplir JWT_SECRET, ENCRYPTION_KEY et ADMIN_PASSWORD
 cd backend && npm install && npm run seed && npm run dev      # API sur http://localhost:3000
 cd frontend && npm install && npm start       # front sur http://localhost:4200 (proxy /api -> 3000)
 ```
@@ -38,13 +38,15 @@ Il faut une base MongoDB qui tourne sur `localhost:27017` (ou lancer seulement `
 ## Lancer avec Docker
 
 ```bash
-cp .env.example .env                    # remplir JWT_SECRET (32 caractères min.) et ADMIN_PASSWORD
+cp .env.example .env                    # remplir JWT_SECRET, ENCRYPTION_KEY et ADMIN_PASSWORD
 docker compose up -d --build            # mongo + api + front
 docker compose exec api npm run seed    # admin, spécialités et dentistes (une seule fois)
 ```
 
 Le site est sur http://localhost:8080 (port modifiable avec `WEB_PORT`, adresse publique avec `PUBLIC_URL`). Nginx sert le front et relaie `/api` vers l'API.
 Les données MongoDB et les fichiers envoyés sont gardés dans les volumes `mongo-data` et `uploads`.
+
+Avant la mise à jour MTD-19 d’une installation existante, arrêter l’ancienne API, sauvegarder MongoDB et renseigner une clé `ENCRYPTION_KEY` de 64 caractères hexadécimaux dans `.env`. Au démarrage, l’API chiffre les anciennes rubriques médicales et retire les champs en clair avant de recevoir des requêtes. Conserver cette clé pour lire les dossiers après les redémarrages et restaurer les sauvegardes chiffrées.
 
 ## Convention Git
 
