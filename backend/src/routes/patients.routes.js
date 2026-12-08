@@ -12,6 +12,9 @@ router.use(authenticate);
 router.get('/', authorize('dentiste', 'assistant'), validate(rules.list), asyncHandler(patients.list));
 router.get('/:id', authorize('dentiste', 'assistant'), validate(rules.byId), asyncHandler(patients.getById));
 
+// Journal des accès : dentiste et admin
+router.get('/:id/access-log', authorize('dentiste', 'admin'), validate(rules.byId), asyncHandler(patients.accessLog));
+
 router.post('/', authorize('dentiste'), validate(rules.create), asyncHandler(patients.create));
 
 // Mise à jour réservée au dentiste (rubriques médicales et état des dents)
