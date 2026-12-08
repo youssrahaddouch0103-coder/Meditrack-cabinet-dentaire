@@ -1,6 +1,7 @@
 const env = require('./config/env');
 const app = require('./app');
 const { connectDB } = require('./config/db');
+const encryptPatientMedicalFields = require('./migrations/encryptPatientMedicalFields');
 
 try {
   env.assertSecrets();
@@ -10,7 +11,9 @@ try {
 }
 
 connectDB(env.mongoUri)
-  .then(() => {
+  .then(encryptPatientMedicalFields)
+  .then((migrated) => {
+    if (migrated > 0) console.log(`Migration des dossiers patients : ${migrated} dossier(s) chiffré(s)`);
     app.listen(env.port, () => console.log(`API MediTrack sur http://localhost:${env.port}`));
   })
   .catch((err) => {
