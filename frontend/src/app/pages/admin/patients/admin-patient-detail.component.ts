@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { PatientAccountLinkComponent } from './account-link/patient-account-link.component';
 import { PatientService } from '../../../services/patient.service';
 import { AuthService } from '../../../services/auth.service';
 import {
@@ -20,7 +21,7 @@ const MEDICAL_LABELS: Record<MedicalKey, string> = {
 @Component({
   selector: 'app-admin-patient-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, PatientAccountLinkComponent],
   template: `
     <div class="patient-page">
       <a routerLink="/admin/patients" class="back-link">
@@ -72,6 +73,7 @@ const MEDICAL_LABELS: Record<MedicalKey, string> = {
             <dt>Dossier créé</dt>
             <dd>le {{ p.createdAt | date: 'dd/MM/yyyy' }}<span *ngIf="p.createdBy"> par {{ p.createdBy.title || 'Dr' }} {{ p.createdBy.firstName }} {{ p.createdBy.lastName }}</span></dd>
           </dl>
+          <app-patient-account-link *ngIf="!readOnly" [patientId]="p.id"></app-patient-account-link>
         </section>
 
         <section class="tab-panel" *ngIf="tab === 'medical'">

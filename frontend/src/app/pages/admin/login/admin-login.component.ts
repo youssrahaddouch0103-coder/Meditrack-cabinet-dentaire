@@ -484,7 +484,8 @@ export class AdminLoginComponent implements OnInit, AfterViewInit {
 
   private redirectAfterLogin(response: JwtAuthResponse): void {
     const isStaff = STAFF_ROLES.includes(response.role);
-    this.router.navigateByUrl(isStaff ? this.returnUrl : '/');
+    // Un patient arrive dans son espace « Mon dossier »
+    this.router.navigateByUrl(isStaff ? this.returnUrl : '/mon-dossier');
   }
 
   private describeError(err: any): string {

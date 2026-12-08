@@ -36,6 +36,9 @@
 
     <!-- Header Actions -->
     <div class="navbar-actions">
+      <a *ngIf="isPatient" routerLink="/mon-dossier" class="theme-toggle-btn" title="Mon dossier" aria-label="Mon dossier">
+        <span class="material-symbols-outlined">folder_shared</span>
+      </a>
       <!-- Theme Switcher Button -->
       <button 
         type="button" 
@@ -86,6 +89,10 @@
         </li>
       </ul>
       <div class="mobile-action" style="display: flex; gap: 12px; align-items: center;">
+        <a *ngIf="isPatient" routerLink="/mon-dossier" class="theme-toggle-btn mobile-theme-btn" (click)="isMenuOpen = false">
+          <span class="material-symbols-outlined">folder_shared</span>
+          <span>Mon dossier</span>
+        </a>
         <button 
           type="button" 
           class="theme-toggle-btn mobile-theme-btn" 
