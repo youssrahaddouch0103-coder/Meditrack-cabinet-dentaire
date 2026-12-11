@@ -2,6 +2,7 @@ const request = require('supertest');
 const app = require('../src/app');
 const Patient = require('../src/models/Patient');
 const User = require('../src/models/User');
+const AccessLog = require('../src/models/AccessLog');
 const { createUser } = require('./helpers');
 
 async function setup() {
@@ -102,5 +103,38 @@ describe('GET /api/me/dossier (patient)', () => {
   it('refuse le PDF sans dossier rattaché', async () => {
     const { account } = await setup();
     await request(app).get('/api/me/dossier/pdf').set(account.auth).expect(404);
+  });
+});
+describe("Journal des acces : acces du patient (MTD-61)", () => {
+  const link = (dentist, patient) =>
+    request(app).put(`/api/patients/${patient.id}/account`).set(dentist.auth).send({ email: 'sara@example.com' }).expect(200);
+
+  it('inscrit la consultation et l export PDF du patient, visibles par le dentiste', async () => {
+    const { dentist, patient, account } = await setup();
+    await link(dentist, patient);
+    await request(app).get('/api/me/dossier').set(account.auth).expect(200);
+    await request(app).get('/api/me/dossier/pdf').set(account.auth)
+      .buffer(true).parse((r, cb) => { const d = []; r.on('data', (c) => d.push(c)); r.on('end', () => cb(null, Buffer.concat(d))); })
+      .expect(200);
+
+    const { body } = await request(app).get(`/api/patients/${patient.id}/access-log`).set(dentist.auth).expect(200);
+    expect(body.entries.map((e) => e.action).sort()).toEqual(['consultation', 'export-pdf']);
+    body.entries.forEach((e) => expect(e.user.id).toBe(account.user.id));
+    expect(JSON.stringify(body)).not.toContain('nicilline');
+  });
+
+  it("n'inscrit rien quand le patient n'a pas de dossier rattache", async () => {
+    const { account } = await setup();
+    await request(app).get('/api/me/dossier').set(account.auth).expect(404);
+    await request(app).get('/api/me/dossier/pdf').set(account.auth).expect(404);
+    expect(await AccessLog.countDocuments()).toBe(0);
+  });
+
+  it("n'inscrit rien pour un acces refuse", async () => {
+    const { dentist, patient } = await setup();
+    await link(dentist, patient);
+    const { auth } = await createUser('assistant');
+    await request(app).get('/api/me/dossier').set(auth).expect(403);
+    expect(await AccessLog.countDocuments()).toBe(0);
   });
 });
