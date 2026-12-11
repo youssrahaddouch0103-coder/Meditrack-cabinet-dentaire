@@ -1,4 +1,5 @@
 const Patient = require('../models/Patient');
+const AccessLog = require('../models/AccessLog');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const { renderPatientPdf } = require('../services/patientPdf');
@@ -18,14 +19,20 @@ async function ownRecord(req) {
   return patient;
 }
 
+// Journal des acces : les consultations et exports du patient sont traces comme ceux du personnel
+const logAccess = (req, patientId, action) =>
+  AccessLog.create({ user: req.user.id, patient: patientId, action, ip: req.ip });
+
 exports.record = async (req, res) => {
   const patient = await ownRecord(req);
+  await logAccess(req, patient.id, 'consultation');
   res.set('Cache-Control', 'no-store').json({ patient });
 };
 
 exports.recordPdf = async (req, res) => {
   const patient = await ownRecord(req);
   const pdf = await renderPatientPdf(patient.toJSON());
+  await logAccess(req, patient.id, 'export-pdf');
   const name = `dossier-${patient.fileNumber || patient.id}.pdf`;
   res
     .set('Cache-Control', 'no-store')

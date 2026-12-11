@@ -6,7 +6,7 @@ const accessLogSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     patient: { type: mongoose.Schema.Types.ObjectId, ref: 'Patient', required: true, index: true },
-    action: { type: String, required: true, enum: ['creation', 'consultation', 'modification'] },
+    action: { type: String, required: true, enum: ['creation', 'consultation', 'modification', 'export-pdf'] },
     fields: { type: [String], default: [] },
     ip: { type: String, maxlength: 64 },
     at: { type: Date, required: true, default: Date.now }
