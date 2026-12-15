@@ -81,3 +81,41 @@ exports.cancel = async (req, res) => {
   }
   res.set('Cache-Control', 'no-store').sendStatus(204);
 };
+/** Le patient deplace un de ses rendez-vous a venir vers un autre creneau libre du meme dentiste. */
+exports.move = async (req, res) => {
+  const { date, start } = matchedData(req, { locations: ['body'] });
+  const current = await Appointment.findOne({ _id: req.params.id, patient: req.user.id })
+    .select('dentist date start status +startsAt').lean();
+  if (!current) throw ApiError.notFound('Rendez-vous introuvable.');
+  if (!isCancellable(current)) throw ApiError.conflict('Ce rendez-vous ne peut plus \u00eatre d\u00e9plac\u00e9.');
+
+  if (current.date === date && current.start === start) {
+    const same = await Appointment.findById(current._id).populate('dentist', WHO);
+    return res.set('Cache-Control', 'no-store').json({ appointment: same });
+  }
+
+  const availability = await Availability.findOne({ dentist: current.dentist }).lean();
+  const [day] = availability ? buildSlots(availability, date, date) : [];
+  const slot = day && day.slots.find((s) => s.start === start);
+  if (!slot) throw ApiError.badRequest("Ce cr\u00e9neau n'est pas propos\u00e9 par le dentiste");
+  const startsAt = cabinetStart(date, start);
+  if (!startsAt || startsAt <= new Date()) throw ApiError.badRequest('Ce cr\u00e9neau n\u2019est plus disponible.');
+
+  let moved;
+  try {
+    moved = await Appointment.findOneAndUpdate(
+      { _id: current._id, patient: req.user.id, status: 'confirme', date: current.date, start: current.start },
+      { $set: {
+        date, start: slot.start, end: slot.end, startsAt,
+        // le rappel SMS est reprogramme pour le nouveau creneau
+        reminderSms: { ...appointmentNotifications(startsAt).reminderSms, attempts: 0 }
+      } },
+      { new: true }
+    ).populate('dentist', WHO);
+  } catch (err) {
+    if (err.code === 11000) throw ApiError.conflict("Ce cr\u00e9neau vient d'\u00eatre r\u00e9serv\u00e9. Choisissez-en un autre.");
+    throw err;
+  }
+  if (!moved) throw ApiError.conflict('Ce rendez-vous a chang\u00e9. Rechargez la page.');
+  res.set('Cache-Control', 'no-store').json({ appointment: moved });
+};
