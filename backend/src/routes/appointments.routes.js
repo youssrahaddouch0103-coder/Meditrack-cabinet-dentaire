@@ -13,6 +13,7 @@ router.use(authenticate);
 router.post('/', authorize('patient'), validate(rules.create), asyncHandler(appointments.create));
 router.get('/mine', authorize('patient'), asyncHandler(appointments.mine));
 const appointmentId = validate([param('id').isMongoId().withMessage('Identifiant de rendez-vous invalide')]);
+router.patch('/:id', authorize('patient'), appointmentId, validate(rules.move), asyncHandler(appointments.move));
 router.get('/:id/cancellation', authorize('patient'), appointmentId, asyncHandler(appointments.forCancellation));
 router.patch('/:id/cancellation', authorize('patient'), appointmentId, asyncHandler(appointments.cancel));
 

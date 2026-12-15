@@ -1,7 +1,8 @@
 const Appointment = require('../models/Appointment');
 const Availability = require('../models/Availability');
 const ApiError = require('../utils/ApiError');
-const { addDays, buildSlots, cabinetNow, toMinutes } = require('../services/availability');
+const { addDays, buildSlots, cabinetNow, cabinetStart, toMinutes } = require('../services/availability');
+const { appointmentNotifications } = require('../services/appointmentNotifications');
 
 const MAX_RANGE_DAYS = 62;
 const PATIENT = 'firstName lastName';
@@ -42,6 +43,8 @@ exports.move = async (req, res) => {
   appointment.date = date;
   appointment.start = slot.start;
   appointment.end = slot.end;
+  appointment.startsAt = cabinetStart(date, slot.start);
+  appointment.reminderSms = appointmentNotifications(appointment.startsAt).reminderSms;
   try {
     await appointment.save();
   } catch (err) {
