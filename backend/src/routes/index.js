@@ -10,5 +10,6 @@ router.use('/availability', require('./availability.routes'));
 router.use('/appointments', require('./appointments.routes'));
 router.use('/stock', require('./stock.routes'));
 router.use('/agenda', require('./agenda.routes'));
+router.use('/stats', require('./stats.routes'));
 
 module.exports = router;

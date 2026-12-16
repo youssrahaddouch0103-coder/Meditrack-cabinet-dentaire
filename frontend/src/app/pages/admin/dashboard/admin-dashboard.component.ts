@@ -3,13 +3,16 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { RendezVousService } from '../../../services/rendez-vous.service';
 import { RendezVousResponse } from '../../../models/rendez-vous.model';
+import { AuthService } from '../../../services/auth.service';
+import { DentistDashboardComponent } from './dentist/dentist-dashboard.component';
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, DentistDashboardComponent],
   template: `
-    <div class="dashboard-page">
+    <app-dentist-dashboard *ngIf="isDentist"></app-dentist-dashboard>
+    <div class="dashboard-page" *ngIf="!isDentist">
       
       <div class="page-header">
         <div>
@@ -401,10 +404,15 @@ export class AdminDashboardComponent implements OnInit {
   pendingList: RendezVousResponse[] = [];
   isLoading = true;
 
-  constructor(private rendezVousService: RendezVousService) {}
+  /** Le dentiste voit son propre tableau de bord d'activité (MTD-29). */
+  readonly isDentist: boolean;
+
+  constructor(private rendezVousService: RendezVousService, auth: AuthService) {
+    this.isDentist = auth.hasRole('dentiste');
+  }
 
   ngOnInit(): void {
-    this.loadData();
+    if (!this.isDentist) this.loadData();
   }
 
   loadData(): void {
