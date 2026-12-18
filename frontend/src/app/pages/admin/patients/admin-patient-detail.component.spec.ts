@@ -4,6 +4,7 @@ import { of, throwError } from 'rxjs';
 import { AdminPatientDetailComponent } from './admin-patient-detail.component';
 import { PatientService } from '../../../services/patient.service';
 import { AuthService } from '../../../services/auth.service';
+import { ConsultationService } from '../../../services/consultation.service';
 
 const teeth = [11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28, 31, 32, 33, 34, 35, 36, 37, 38, 41, 42, 43, 44, 45, 46, 47, 48]
   .map((number) => ({ number, status: 'non-renseigne' }));
@@ -13,14 +14,24 @@ const patient = {
   odontogram: teeth, createdAt: '2026-12-05', updatedAt: '2026-12-05'
 };
 
+const consultations = [{
+  id: 'c1', appointment: 'a1', patient: 'p1', date: '2026-12-17', start: '09:30',
+  dentist: { id: 'd1', firstName: 'Tarik', lastName: '', title: 'Dr' },
+  reason: 'Douleur molaire', examination: 'Carie profonde sur la 36', diagnosis: 'Pulpite de la 36', notes: '',
+  createdAt: '2026-12-17', updatedAt: '2026-12-17'
+}];
+let listForPatient: jasmine.Spy;
+
 function setup(role: 'dentiste' | 'assistant', result: any = of(patient), update: any = jasmine.createSpy('update')) {
+  listForPatient = jasmine.createSpy('listForPatient').and.returnValue(of(consultations));
   TestBed.configureTestingModule({
     imports: [AdminPatientDetailComponent],
     providers: [
       provideRouter([]),
       { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: 'p1' }) } } },
       { provide: PatientService, useValue: { get: () => result, update, getAccount: () => of(null), linkAccount: () => of(null), unlinkAccount: () => of(null) } },
-      { provide: AuthService, useValue: { hasRole: (...roles: string[]) => roles.includes(role) } }
+      { provide: AuthService, useValue: { hasRole: (...roles: string[]) => roles.includes(role) } },
+      { provide: ConsultationService, useValue: { listForPatient } }
     ]
   });
   const fixture = TestBed.createComponent(AdminPatientDetailComponent);
@@ -50,6 +61,22 @@ describe('AdminPatientDetailComponent', () => {
     fixture.componentInstance.tab = 'dents';
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.tooth').length).toBe(32);
+  });
+
+  it("affiche les comptes-rendus de consultation à l'ouverture de l'onglet", () => {
+    const fixture = setup('assistant');
+    expect(listForPatient).not.toHaveBeenCalled();
+    fixture.componentInstance.selectTab('consultations');
+    fixture.detectChanges();
+    expect(listForPatient).toHaveBeenCalledOnceWith('p1');
+    const card = fixture.nativeElement.querySelector('.consultation');
+    expect(card.textContent).toContain('17/12/2026 à 09:30');
+    expect(card.textContent).toContain('Dr Tarik');
+    expect(card.querySelector('.diagnosis').textContent).toContain('Pulpite de la 36');
+    expect(card.textContent).not.toContain('Notes');
+    fixture.componentInstance.selectTab('historique');
+    fixture.componentInstance.selectTab('consultations');
+    expect(listForPatient).toHaveBeenCalledTimes(1);
   });
 
   it('affiche un message clair pour un dossier introuvable', () => {

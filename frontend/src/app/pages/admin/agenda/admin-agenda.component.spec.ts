@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AdminAgendaComponent } from './admin-agenda.component';
 import { AgendaService } from '../../../services/agenda.service';
@@ -42,7 +43,7 @@ describe('AdminAgendaComponent', () => {
     availability.slots.and.returnValue(of(slots));
     TestBed.configureTestingModule({
       imports: [AdminAgendaComponent],
-      providers: [{ provide: AgendaService, useValue: agenda }, { provide: AvailabilityService, useValue: availability }]
+      providers: [provideRouter([]), { provide: AgendaService, useValue: agenda }, { provide: AvailabilityService, useValue: availability }]
     });
   });
 
@@ -65,6 +66,15 @@ describe('AdminAgendaComponent', () => {
     expect(component.canMove(rdv())).toBeTrue();
     expect(component.canMove(rdv({ status: 'annule' }))).toBeFalse();
     expect(component.canMove(rdv({ date: '2000-01-03' }))).toBeFalse();
+  });
+
+  it('propose le compte-rendu sur les rendez-vous passés seulement', () => {
+    create([rdv({ id: 'a1', date: '2030-01-07' }), rdv({ id: 'a2', date: '2030-01-07', start: '10:00', end: '10:30' })]);
+    spyOn(component, 'status').and.callFake((a: AgendaAppointment) => (a.id === 'a1' ? 'passe' : 'confirme'));
+    fixture.detectChanges();
+    const links = fixture.nativeElement.querySelectorAll('.report-link');
+    expect(links.length).toBe(1);
+    expect(links[0].getAttribute('href')).toBe('/admin/agenda/a1/compte-rendu');
   });
 
   it('passe en vue jour et en vue mois', () => {

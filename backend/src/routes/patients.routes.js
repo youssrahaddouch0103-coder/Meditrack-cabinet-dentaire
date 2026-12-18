@@ -5,12 +5,17 @@ const validate = require('../middlewares/validate');
 const asyncHandler = require('../utils/asyncHandler');
 const rules = require('../validators/patients.validators');
 const patients = require('../controllers/patients.controller');
+const consultations = require('../controllers/consultations.controller');
+const consultationRules = require('../validators/consultations.validators');
 
 router.use(authenticate);
 
 // Consultation : dentiste et assistant(e). L'assistant(e) n'a aucun accès en écriture.
 router.get('/', authorize('dentiste', 'assistant'), validate(rules.list), asyncHandler(patients.list));
 router.get('/:id', authorize('dentiste', 'assistant'), validate(rules.byId), asyncHandler(patients.getById));
+
+// Comptes-rendus de consultation du dossier (MTD-25) : lecture par le dentiste et l'assistant(e)
+router.get('/:id/consultations', authorize('dentiste', 'assistant'), validate(consultationRules.byPatient), asyncHandler(consultations.listForPatient));
 
 // Journal des accès : dentiste et admin
 router.get('/:id/access-log', authorize('dentiste', 'admin'), validate(rules.byId), asyncHandler(patients.accessLog));
