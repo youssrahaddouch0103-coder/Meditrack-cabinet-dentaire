@@ -5,11 +5,13 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PatientAccountLinkComponent } from './account-link/patient-account-link.component';
 import { PatientService } from '../../../services/patient.service';
 import { AuthService } from '../../../services/auth.service';
+import { ConsultationService } from '../../../services/consultation.service';
+import { CONSULTATION_LABELS, Consultation, ConsultationFields } from '../../../models/consultation.model';
 import {
   Author, HistoryEntry, Patient, PatientUpdate, TOOTH_STATUSES, TOOTH_STATUS_LABELS, Tooth
 } from '../../../models/patient.model';
 
-type Tab = 'identite' | 'medical' | 'dents' | 'historique';
+type Tab = 'identite' | 'medical' | 'dents' | 'consultations' | 'historique';
 type MedicalKey = 'medicalHistory' | 'allergies' | 'ongoingTreatments';
 
 const MEDICAL_LABELS: Record<MedicalKey, string> = {
@@ -59,7 +61,7 @@ const MEDICAL_LABELS: Record<MedicalKey, string> = {
 
         <div class="tabs" role="tablist">
           <button type="button" role="tab" *ngFor="let t of tabs" [class.active]="tab === t.id"
-                  [attr.aria-selected]="tab === t.id" (click)="tab = t.id">{{ t.label }}</button>
+                  [attr.aria-selected]="tab === t.id" (click)="selectTab(t.id)">{{ t.label }}</button>
         </div>
 
         <section class="tab-panel" *ngIf="tab === 'identite'">
@@ -140,6 +142,28 @@ const MEDICAL_LABELS: Record<MedicalKey, string> = {
           </div>
         </section>
 
+        <section class="tab-panel" *ngIf="tab === 'consultations'">
+          <p class="state" *ngIf="consultationsLoading">Chargement des comptes-rendus…</p>
+          <p class="state" *ngIf="consultationsError">{{ consultationsError }}</p>
+          <p class="state" *ngIf="consultations && consultations.length === 0">
+            Aucun compte-rendu pour l'instant. Le dentiste le saisit depuis son agenda, après la consultation.
+          </p>
+          <article class="consultation" *ngFor="let c of consultations">
+            <header>
+              <strong>{{ consultationDate(c) }} à {{ c.start }}</strong>
+              <span>{{ consultationAuthor(c) }}</span>
+            </header>
+            <dl>
+              <ng-container *ngFor="let key of consultationKeys">
+                <ng-container *ngIf="c[key]">
+                  <dt>{{ consultationLabel(key) }}</dt>
+                  <dd [class.diagnosis]="key === 'diagnosis'">{{ c[key] }}</dd>
+                </ng-container>
+              </ng-container>
+            </dl>
+          </article>
+        </section>
+
         <section class="tab-panel" *ngIf="tab === 'historique'">
           <ul class="history">
             <li *ngFor="let entry of historyEntries(p)">
@@ -181,6 +205,15 @@ const MEDICAL_LABELS: Record<MedicalKey, string> = {
     .history li { padding-left: 14px; border-left: 3px solid #bae6fd; color: #334155; }
     .history-fields { color: #64748b; margin-top: 2px; }
     .state { color: #64748b; }
+    .consultation { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+    .consultation:last-child { margin-bottom: 0; }
+    .consultation header { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #0f172a; margin-bottom: 8px; }
+    .consultation header span { color: #64748b; }
+    .consultation dl { margin: 0; display: grid; grid-template-columns: 160px 1fr; gap: 6px 12px; }
+    .consultation dt { color: #64748b; font-weight: 600; }
+    .consultation dd { margin: 0; color: #334155; white-space: pre-line; }
+    .consultation dd.diagnosis { color: #0f172a; font-weight: 700; }
+    @media (max-width: 600px) { .consultation dl { grid-template-columns: 1fr; } }
     .tabs { display: flex; gap: 4px; border-bottom: 1px solid #e2e8f0; overflow-x: auto; }
     .tabs button { padding: 10px 16px; border: none; background: none; font: inherit; font-weight: 600; color: #64748b; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
     .tabs button.active { color: #0369a1; border-bottom-color: #0369a1; }
@@ -220,6 +253,7 @@ export class AdminPatientDetailComponent implements OnInit {
     { id: 'identite', label: 'Identité et contact' },
     { id: 'medical', label: 'Médical' },
     { id: 'dents', label: 'Schéma dentaire' },
+    { id: 'consultations', label: 'Consultations' },
     { id: 'historique', label: 'Historique' }
   ];
   /** L'assistant(e) consulte sans pouvoir modifier. */
@@ -239,7 +273,18 @@ export class AdminPatientDetailComponent implements OnInit {
   formError = '';
   successMessage = '';
 
-  constructor(private route: ActivatedRoute, private patientService: PatientService, auth: AuthService) {
+  // Comptes-rendus de consultation (MTD-25), chargés à l'ouverture de l'onglet
+  consultations?: Consultation[];
+  consultationsLoading = false;
+  consultationsError = '';
+  readonly consultationKeys: (keyof ConsultationFields)[] = ['reason', 'examination', 'diagnosis', 'notes'];
+
+  constructor(
+    private route: ActivatedRoute,
+    private patientService: PatientService,
+    private consultationService: ConsultationService,
+    auth: AuthService
+  ) {
     this.readOnly = !auth.hasRole('dentiste');
   }
 
@@ -255,6 +300,40 @@ export class AdminPatientDetailComponent implements OnInit {
         this.isLoading = false;
       }
     });
+  }
+
+  selectTab(tab: Tab): void {
+    this.tab = tab;
+    if (tab === 'consultations' && this.patient && !this.consultations && !this.consultationsLoading) {
+      this.loadConsultations(this.patient.id);
+    }
+  }
+
+  private loadConsultations(patientId: string): void {
+    this.consultationsLoading = true;
+    this.consultationsError = '';
+    this.consultationService.listForPatient(patientId).subscribe({
+      next: (list) => {
+        this.consultations = list;
+        this.consultationsLoading = false;
+      },
+      error: () => {
+        this.consultationsError = 'Impossible de charger les comptes-rendus.';
+        this.consultationsLoading = false;
+      }
+    });
+  }
+
+  consultationLabel(key: keyof ConsultationFields): string {
+    return CONSULTATION_LABELS[key];
+  }
+
+  consultationDate(c: Consultation): string {
+    return new Date(`${c.date}T00:00:00Z`).toLocaleDateString('fr-FR', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' });
+  }
+
+  consultationAuthor(c: Consultation): string {
+    return c.dentist && typeof c.dentist === 'object' ? this.authorName(c.dentist) : '';
   }
 
   medicalLabel(key: MedicalKey): string {

@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { forkJoin, of, catchError } from 'rxjs';
 import { AgendaService } from '../../../services/agenda.service';
 import { AvailabilityService } from '../../../services/availability.service';
@@ -34,13 +35,13 @@ function cabinetNow(now = new Date()): { date: string; minutes: number } {
 @Component({
   selector: 'app-admin-agenda',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink],
   template: `
     <div class="agenda-page">
       <div class="page-header">
         <div>
           <h1 class="page-title">Mon agenda</h1>
-          <p class="page-subtitle">Glissez un rendez-vous à venir sur un créneau libre (en vert) pour le déplacer.</p>
+          <p class="page-subtitle">Glissez un rendez-vous à venir sur un créneau libre (en vert) pour le déplacer. Après une consultation, ouvrez « Compte-rendu » pour la documenter.</p>
         </div>
         <div class="views" role="group" aria-label="Vue">
           <button type="button" *ngFor="let v of views" [class.active]="view === v.value" (click)="setView(v.value)">{{ v.label }}</button>
@@ -87,6 +88,8 @@ function cabinetNow(now = new Date()): { date: string; minutes: number } {
                 <strong>{{ a.start }}–{{ a.end }}</strong>
                 <span>{{ patientName(a) }}</span>
                 <small>{{ statusLabel(a) }}</small>
+                <a *ngIf="status(a) === 'passe'" class="report-link" draggable="false"
+                   [routerLink]="['/admin/agenda', a.id, 'compte-rendu']">Compte-rendu</a>
               </div>
             </div>
           </ng-container>
@@ -144,6 +147,8 @@ function cabinetNow(now = new Date()): { date: string; minutes: number } {
     .status-passe { background: #f1f5f9; color: #475569; border-color: #94a3b8; }
     .status-annule { background: #fef2f2; color: #b91c1c; border-color: #ef4444; }
     .status-annule span { text-decoration: line-through; }
+    .report-link { margin-top: 3px; align-self: flex-start; font-size: 0.75rem; font-weight: 700; color: #0369a1; background: #fff; border: 1px solid #bae6fd; border-radius: 6px; padding: 1px 6px; text-decoration: none; }
+    .report-link:hover { background: #e0f2fe; }
     .month-grid { display: grid; grid-template-columns: repeat(7, minmax(100px, 1fr)); min-width: 700px; }
     .month-cell { min-height: 96px; border: none; border-top: 1px solid #f1f5f9; border-left: 1px solid #f1f5f9; background: #fff; text-align: left; padding: 6px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; font: inherit; }
     .month-cell:hover { background: #f8fafc; }

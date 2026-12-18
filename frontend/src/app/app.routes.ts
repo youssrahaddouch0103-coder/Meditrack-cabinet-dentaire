@@ -89,6 +89,12 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/admin/agenda/admin-agenda.component').then(m => m.AdminAgendaComponent)
       },
       {
+        path: 'agenda/:id/compte-rendu',
+        canActivate: [roleGuard],
+        data: { roles: ADMIN_PAGE_ROLES['agenda'] },
+        loadComponent: () => import('./pages/admin/consultation/consultation-form.component').then(m => m.ConsultationFormComponent)
+      },
+      {
         path: 'disponibilites',
         canActivate: [roleGuard],
         data: { roles: ADMIN_PAGE_ROLES['disponibilites'] },
