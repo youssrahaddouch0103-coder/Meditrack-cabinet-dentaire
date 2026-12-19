@@ -1,0 +1,18 @@
+.heading, .actions, .total { display: flex; align-items: center; gap: 12px; justify-content: space-between; flex-wrap: wrap; }
+h2 { margin: 0; font-size: 1.15rem; }
+button, input, select { font: inherit; border-radius: 6px; border: 1px solid #94a3b8; padding: 7px 9px; color: #0f172a; background: #fff; }
+button { cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+.primary { background: #0369a1; color: #fff; border-color: #0369a1; }
+fieldset { border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; margin: 16px 0; }
+legend, label { font-weight: 600; }
+.item { display: grid; grid-template-columns: 1fr 2fr 1fr 1.4fr auto; align-items: end; gap: 10px; margin-bottom: 14px; }
+label { display: grid; gap: 5px; font-size: .9rem; }
+input, select { width: 100%; box-sizing: border-box; }
+.status { max-width: 240px; margin-top: 12px; }
+.error { color: #b91c1c; }
+.final-status { font-size: .9rem; }
+.quote { border-top: 1px solid #cbd5e1; padding: 12px 0; }
+summary { cursor: pointer; font-weight: 600; }
+.actions { justify-content: end; }
+@media (max-width: 720px) { .item { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

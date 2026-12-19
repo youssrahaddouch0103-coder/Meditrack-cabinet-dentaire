@@ -7,11 +7,12 @@ import { PatientService } from '../../../services/patient.service';
 import { AuthService } from '../../../services/auth.service';
 import { ConsultationService } from '../../../services/consultation.service';
 import { CONSULTATION_LABELS, Consultation, ConsultationFields } from '../../../models/consultation.model';
+import { TreatmentPlansComponent } from './treatment-plans/treatment-plans.component';
 import {
-  Author, HistoryEntry, Patient, PatientUpdate, TOOTH_STATUSES, TOOTH_STATUS_LABELS, Tooth
+  Author, HistoryEntry, Patient, PatientUpdate, TOOTH_NUMBERS, TOOTH_STATUSES, TOOTH_STATUS_LABELS, Tooth
 } from '../../../models/patient.model';
 
-type Tab = 'identite' | 'medical' | 'dents' | 'consultations' | 'historique';
+type Tab = 'identite' | 'medical' | 'dents' | 'consultations' | 'historique' | 'traitements';
 type MedicalKey = 'medicalHistory' | 'allergies' | 'ongoingTreatments';
 
 const MEDICAL_LABELS: Record<MedicalKey, string> = {
@@ -23,7 +24,7 @@ const MEDICAL_LABELS: Record<MedicalKey, string> = {
 @Component({
   selector: 'app-admin-patient-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PatientAccountLinkComponent],
+  imports: [CommonModule, FormsModule, RouterLink, PatientAccountLinkComponent, TreatmentPlansComponent],
   template: `
     <div class="patient-page">
       <a routerLink="/admin/patients" class="back-link">
@@ -140,6 +141,10 @@ const MEDICAL_LABELS: Record<MedicalKey, string> = {
             <span class="material-symbols-outlined">error</span>
             <span>{{ formError }}</span>
           </div>
+        </section>
+
+        <section class="tab-panel" *ngIf="tab === 'traitements' && !readOnly">
+          <app-treatment-plans [patientId]="p.id" [toothNumbers]="toothNumbers" />
         </section>
 
         <section class="tab-panel" *ngIf="tab === 'consultations'">
@@ -261,6 +266,7 @@ export class AdminPatientDetailComponent implements OnInit {
 
   readonly medicalKeys: MedicalKey[] = ['allergies', 'medicalHistory', 'ongoingTreatments'];
   readonly toothStatuses = TOOTH_STATUSES;
+  readonly toothNumbers = TOOTH_NUMBERS;
 
   // Modification des rubriques médicales
   editing = false;
@@ -286,6 +292,7 @@ export class AdminPatientDetailComponent implements OnInit {
     auth: AuthService
   ) {
     this.readOnly = !auth.hasRole('dentiste');
+    if (!this.readOnly) this.tabs.push({ id: 'traitements', label: 'Plans et devis' });
   }
 
   ngOnInit(): void {

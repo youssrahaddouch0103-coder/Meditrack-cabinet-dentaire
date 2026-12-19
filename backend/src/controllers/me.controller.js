@@ -3,6 +3,8 @@ const AccessLog = require('../models/AccessLog');
 const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const { renderPatientPdf } = require('../services/patientPdf');
+const { renderTreatmentQuotePdf } = require('../services/treatmentQuotePdf');
+const plans = require('./treatmentPlans.controller');
 
 // Le patient ne voit ni l'historique interne ni l'auteur des modifications
 const HIDDEN = '-history';
@@ -39,4 +41,19 @@ exports.recordPdf = async (req, res) => {
     .set('Content-Type', 'application/pdf')
     .set('Content-Disposition', `attachment; filename="${name}"`)
     .send(pdf);
+};
+
+exports.treatmentPlans = async (req, res) => {
+  const patient = await ownRecord(req);
+  const treatmentPlans = await plans.list(patient.id);
+  await plans.logAccess(req, patient.id, 'consultation');
+  res.set('Cache-Control', 'no-store').json({ plans: treatmentPlans });
+};
+
+exports.treatmentPlanPdf = async (req, res) => {
+  const patient = await ownRecord(req);
+  const plan = await plans.findPlan(patient.id, req.params.planId);
+  const pdf = await renderTreatmentQuotePdf(patient, plans.view(plan));
+  await plans.logAccess(req, patient.id, 'export-pdf');
+  res.set('Cache-Control', 'no-store').attachment(`devis-${plan.id}.pdf`).send(pdf);
 };
