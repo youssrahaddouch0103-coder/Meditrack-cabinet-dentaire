@@ -25,6 +25,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/my-record/my-record.component').then(m => m.MyRecordComponent)
   },
   {
+    path: 'verifier-ordonnance/:code',
+    loadComponent: () => import('./pages/verify-prescription/verify-prescription.component')
+      .then(m => m.VerifyPrescriptionComponent)
+  },
+  {
     path: 'rendez-vous/:id/annuler',
     canActivate: [roleGuard],
     data: { roles: ['patient'] },

@@ -12,5 +12,6 @@ router.use('/stock', require('./stock.routes'));
 router.use('/agenda', require('./agenda.routes'));
 router.use('/stats', require('./stats.routes'));
 router.use('/consultations', require('./consultations.routes'));
+router.use('/prescriptions', require('./prescriptions.routes'));
 
 module.exports = router;

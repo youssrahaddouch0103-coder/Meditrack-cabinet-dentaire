@@ -9,6 +9,8 @@ const consultations = require('../controllers/consultations.controller');
 const consultationRules = require('../validators/consultations.validators');
 const treatmentPlans = require('../controllers/treatmentPlans.controller');
 const planRules = require('../validators/treatmentPlans.validators');
+const prescriptions = require('../controllers/prescriptions.controller');
+const prescriptionRules = require('../validators/prescriptions.validators');
 
 router.use(authenticate);
 
@@ -22,6 +24,11 @@ router.get('/:id/consultations', authorize('dentiste', 'assistant'), validate(co
 router.get('/:id/treatment-plans', authorize('dentiste'), validate(planRules.byPatient), asyncHandler(treatmentPlans.listForPatient));
 router.post('/:id/treatment-plans', authorize('dentiste'), validate(planRules.create), asyncHandler(treatmentPlans.create));
 router.put('/:id/treatment-plans/:planId', authorize('dentiste'), validate(planRules.update), asyncHandler(treatmentPlans.update));
+
+// Ordonnances (MTD-26) : création réservée au dentiste ; lecture et PDF pour le dentiste et l'assistant(e)
+router.get('/:id/prescriptions', authorize('dentiste', 'assistant'), validate(prescriptionRules.byPatient), asyncHandler(prescriptions.listForPatient));
+router.post('/:id/prescriptions', authorize('dentiste'), validate(prescriptionRules.create), asyncHandler(prescriptions.create));
+router.get('/:id/prescriptions/:prescriptionId/pdf', authorize('dentiste', 'assistant'), validate([...prescriptionRules.byPatient, ...prescriptionRules.byPrescription]), asyncHandler(prescriptions.downloadPdf));
 
 // Journal des accès : dentiste et admin
 router.get('/:id/access-log', authorize('dentiste', 'admin'), validate(rules.byId), asyncHandler(patients.accessLog));

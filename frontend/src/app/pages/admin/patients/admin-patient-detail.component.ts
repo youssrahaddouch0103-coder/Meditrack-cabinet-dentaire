@@ -8,11 +8,12 @@ import { AuthService } from '../../../services/auth.service';
 import { ConsultationService } from '../../../services/consultation.service';
 import { CONSULTATION_LABELS, Consultation, ConsultationFields } from '../../../models/consultation.model';
 import { TreatmentPlansComponent } from './treatment-plans/treatment-plans.component';
+import { PrescriptionsComponent } from './prescriptions/prescriptions.component';
 import {
   Author, HistoryEntry, Patient, PatientUpdate, TOOTH_NUMBERS, TOOTH_STATUSES, TOOTH_STATUS_LABELS, Tooth
 } from '../../../models/patient.model';
 
-type Tab = 'identite' | 'medical' | 'dents' | 'consultations' | 'historique' | 'traitements';
+type Tab = 'identite' | 'medical' | 'dents' | 'consultations' | 'ordonnances' | 'historique' | 'traitements';
 type MedicalKey = 'medicalHistory' | 'allergies' | 'ongoingTreatments';
 
 const MEDICAL_LABELS: Record<MedicalKey, string> = {
@@ -24,7 +25,7 @@ const MEDICAL_LABELS: Record<MedicalKey, string> = {
 @Component({
   selector: 'app-admin-patient-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, PatientAccountLinkComponent, TreatmentPlansComponent],
+  imports: [CommonModule, FormsModule, RouterLink, PatientAccountLinkComponent, TreatmentPlansComponent, PrescriptionsComponent],
   template: `
     <div class="patient-page">
       <a routerLink="/admin/patients" class="back-link">
@@ -143,6 +144,10 @@ const MEDICAL_LABELS: Record<MedicalKey, string> = {
           </div>
         </section>
 
+        <section class="tab-panel" *ngIf="tab === 'ordonnances'">
+          <app-prescriptions [patientId]="p.id" [readOnly]="readOnly" />
+        </section>
+
         <section class="tab-panel" *ngIf="tab === 'traitements' && !readOnly">
           <app-treatment-plans [patientId]="p.id" [toothNumbers]="toothNumbers" />
         </section>
@@ -259,6 +264,7 @@ export class AdminPatientDetailComponent implements OnInit {
     { id: 'medical', label: 'Médical' },
     { id: 'dents', label: 'Schéma dentaire' },
     { id: 'consultations', label: 'Consultations' },
+    { id: 'ordonnances', label: 'Ordonnances' },
     { id: 'historique', label: 'Historique' }
   ];
   /** L'assistant(e) consulte sans pouvoir modifier. */
