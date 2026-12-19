@@ -5,7 +5,9 @@ import { MyRecordComponent } from './my-record.component';
 import { PatientService } from '../../services/patient.service';
 import { AuthService } from '../../services/auth.service';
 import { TreatmentPlanService } from '../../services/treatment-plan.service';
+import { PrescriptionService } from '../../services/prescription.service';
 import { TreatmentPlan } from '../../models/treatment-plan.model';
+import { Prescription } from '../../models/prescription.model';
 
 const patient = {
   id: 'p1', fileNumber: 'P-000007', firstName: 'Sara', lastName: 'Alaoui', birthDate: '1990-05-01',
@@ -14,12 +16,16 @@ const patient = {
   history: [], createdAt: '', updatedAt: ''
 };
 
-function setup(service: Partial<PatientService>, plans: Partial<TreatmentPlanService> = { listMine: () => of([]) }) {
+function setup(
+  service: Partial<PatientService>,
+  plans: Partial<TreatmentPlanService> = { listMine: () => of([]) },
+  prescriptions: Partial<PrescriptionService> = { listMine: () => of([]) }
+) {
   const auth = jasmine.createSpyObj<AuthService>('AuthService', ['logout']);
   TestBed.configureTestingModule({
     imports: [MyRecordComponent],
     providers: [provideRouter([]), { provide: PatientService, useValue: service }, { provide: AuthService, useValue: auth },
-      { provide: TreatmentPlanService, useValue: plans }]
+      { provide: TreatmentPlanService, useValue: plans }, { provide: PrescriptionService, useValue: prescriptions }]
   });
   const fixture = TestBed.createComponent(MyRecordComponent);
   fixture.detectChanges();
@@ -78,6 +84,28 @@ describe('MyRecordComponent (espace patient)', () => {
     const click = spyOn(HTMLAnchorElement.prototype, 'click');
     element.querySelector<HTMLButtonElement>('.quote button')?.click();
     expect(download).toHaveBeenCalledOnceWith('plan1');
+    expect(click).toHaveBeenCalled();
+  });
+
+  it('affiche les ordonnances et télécharge leur PDF', () => {
+    const prescription: Prescription = {
+      id: 'ord1', number: 'ORD-2026-00001', verificationCode: '0123456789abcdef0123456789abcdef',
+      issuedAt: '2026-12-19', dentist: { id: 'd1', firstName: 'Youness', lastName: 'Kâa', title: 'Dr' },
+      items: [{ medication: 'Amoxicilline 1g', dosage: '1 cp matin et soir', duration: '6 jours' }],
+      notes: 'Pendant les repas', createdAt: '2026-12-19'
+    };
+    const download = jasmine.createSpy('downloadMine').and.returnValue(of(new Blob(['%PDF-'])));
+    const { fixture } = setup(
+      { getMine: () => of(patient as any) },
+      { listMine: () => of([]) },
+      { listMine: () => of([prescription]), downloadMine: download }
+    );
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('.prescription summary')?.textContent).toContain('ORD-2026-00001');
+    expect(element.querySelector('.prescription li')?.textContent).toContain('Amoxicilline 1g');
+    const click = spyOn(HTMLAnchorElement.prototype, 'click');
+    element.querySelector<HTMLButtonElement>('.prescription button')?.click();
+    expect(download).toHaveBeenCalledOnceWith('ord1');
     expect(click).toHaveBeenCalled();
   });
 

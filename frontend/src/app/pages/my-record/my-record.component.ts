@@ -6,8 +6,10 @@ import { finalize } from 'rxjs';
 import { PatientService } from '../../services/patient.service';
 import { AuthService } from '../../services/auth.service';
 import { TreatmentPlanService } from '../../services/treatment-plan.service';
+import { PrescriptionService } from '../../services/prescription.service';
 import { Patient, TOOTH_STATUS_LABELS } from '../../models/patient.model';
 import { PLAN_STATUS_LABELS, TreatmentPlan } from '../../models/treatment-plan.model';
+import { Prescription } from '../../models/prescription.model';
 
 /** Espace patient : le patient consulte son propre dossier, sans pouvoir le modifier, et l'exporte en PDF. */
 @Component({
@@ -90,6 +92,24 @@ import { PLAN_STATUS_LABELS, TreatmentPlan } from '../../models/treatment-plan.m
             </button>
           </details>
         </section>
+
+        <section class="card">
+          <h2>Mes ordonnances</h2>
+          <p class="state" *ngIf="prescriptionsLoading" role="status">Chargement des ordonnances…</p>
+          <p class="error" *ngIf="prescriptionsError" role="alert">{{ prescriptionsError }} <button type="button" class="btn ghost" (click)="loadPrescriptions()">Réessayer</button></p>
+          <p class="muted" *ngIf="!prescriptionsLoading && !prescriptionsError && !prescriptions.length">Aucune ordonnance pour le moment.</p>
+          <p class="error" *ngIf="prescriptionPdfError" role="alert">{{ prescriptionPdfError }}</p>
+          <details class="quote prescription" *ngFor="let ord of prescriptions">
+            <summary>Ordonnance {{ ord.number }} du {{ ord.issuedAt | date:'dd/MM/yyyy' }} ({{ ord.items.length }} ligne(s))</summary>
+            <ul>
+              <li *ngFor="let item of ord.items"><strong>{{ item.medication }}</strong> — {{ item.dosage }} · <em>{{ item.duration }}</em></li>
+            </ul>
+            <p class="muted" *ngIf="ord.notes">{{ ord.notes }}</p>
+            <button type="button" class="btn ghost" (click)="downloadPrescription(ord)" [disabled]="!!downloadingPrescription">
+              {{ downloadingPrescription === ord.id ? 'Préparation…' : "Télécharger l'ordonnance (PDF)" }}
+            </button>
+          </details>
+        </section>
       </ng-container>
     </main>
   `,
@@ -137,12 +157,23 @@ export class MyRecordComponent implements OnInit {
   plansError = '';
   quoteError = '';
   downloadingQuote?: string;
+  prescriptions: Prescription[] = [];
+  prescriptionsLoading = false;
+  prescriptionsError = '';
+  prescriptionPdfError = '';
+  downloadingPrescription?: string;
 
-  constructor(private patientService: PatientService, private auth: AuthService, private router: Router, private planService: TreatmentPlanService) {}
+  constructor(
+    private patientService: PatientService,
+    private auth: AuthService,
+    private router: Router,
+    private planService: TreatmentPlanService,
+    private prescriptionService: PrescriptionService
+  ) {}
 
   ngOnInit(): void {
     this.patientService.getMine().subscribe({
-      next: (patient) => { this.patient = patient; this.loading = false; this.loadPlans(); },
+      next: (patient) => { this.patient = patient; this.loading = false; this.loadPlans(); this.loadPrescriptions(); },
       error: (err) => {
         this.errorMessage = err?.status === 404
           ? "Votre dossier n'est pas encore disponible en ligne. Demandez au cabinet de le rattacher à votre compte."
@@ -171,6 +202,28 @@ export class MyRecordComponent implements OnInit {
     ).subscribe({
       next: (blob) => this.savePdf(blob, `devis-${plan.id}.pdf`),
       error: () => this.quoteError = 'Impossible de télécharger le devis pour le moment.'
+    });
+  }
+
+  loadPrescriptions(): void {
+    this.prescriptionsLoading = true;
+    this.prescriptionsError = '';
+    this.prescriptionService.listMine().pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.prescriptionsLoading = false)
+    ).subscribe({
+      next: (list) => this.prescriptions = list,
+      error: () => this.prescriptionsError = 'Impossible de charger vos ordonnances.'
+    });
+  }
+
+  downloadPrescription(prescription: Prescription): void {
+    this.downloadingPrescription = prescription.id;
+    this.prescriptionPdfError = '';
+    this.prescriptionService.downloadMine(prescription.id).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.downloadingPrescription = undefined)
+    ).subscribe({
+      next: (blob) => this.savePdf(blob, `ordonnance-${prescription.number || prescription.id}.pdf`),
+      error: () => this.prescriptionPdfError = "Impossible de télécharger l'ordonnance pour le moment."
     });
   }
 

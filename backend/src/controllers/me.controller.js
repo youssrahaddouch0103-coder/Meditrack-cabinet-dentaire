@@ -4,7 +4,9 @@ const User = require('../models/User');
 const ApiError = require('../utils/ApiError');
 const { renderPatientPdf } = require('../services/patientPdf');
 const { renderTreatmentQuotePdf } = require('../services/treatmentQuotePdf');
+const { renderPrescriptionPdf } = require('../services/prescriptionPdf');
 const plans = require('./treatmentPlans.controller');
+const prescriptions = require('./prescriptions.controller');
 
 // Le patient ne voit ni l'historique interne ni l'auteur des modifications
 const HIDDEN = '-history';
@@ -56,4 +58,19 @@ exports.treatmentPlanPdf = async (req, res) => {
   const pdf = await renderTreatmentQuotePdf(patient, plans.view(plan));
   await plans.logAccess(req, patient.id, 'export-pdf');
   res.set('Cache-Control', 'no-store').attachment(`devis-${plan.id}.pdf`).send(pdf);
+};
+
+exports.prescriptions = async (req, res) => {
+  const patient = await ownRecord(req);
+  const list = await prescriptions.list(patient.id);
+  await prescriptions.logAccess(req, patient.id, 'consultation');
+  res.set('Cache-Control', 'no-store').json({ prescriptions: list });
+};
+
+exports.prescriptionPdf = async (req, res) => {
+  const patient = await ownRecord(req);
+  const prescription = await prescriptions.findPrescription(patient.id, req.params.prescriptionId);
+  const pdf = await renderPrescriptionPdf(patient, prescriptions.view(prescription));
+  await prescriptions.logAccess(req, patient.id, 'export-pdf');
+  res.set('Cache-Control', 'no-store').attachment(`ordonnance-${prescription.number || prescription.id}.pdf`).send(pdf);
 };

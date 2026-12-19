@@ -1,0 +1,68 @@
+<header class="heading">
+  <h2>Ordonnances</h2>
+  <button class="primary" type="button" (click)="open()" *ngIf="!readOnly && !draft.length && !loading && !loadError">
+    Nouvelle ordonnance
+  </button>
+</header>
+
+<p *ngIf="loading" role="status">Chargement des ordonnances…</p>
+<p *ngIf="loadError" class="error" role="alert">{{ loadError }} <button type="button" (click)="load()">Réessayer</button></p>
+<p *ngIf="savedMessage" class="success" role="status">{{ savedMessage }}</p>
+<p *ngIf="pdfError" class="error" role="alert">{{ pdfError }}</p>
+
+<form #form="ngForm" (ngSubmit)="save(form)" *ngIf="draft.length">
+  <fieldset [disabled]="saving">
+    <legend>Nouvelle ordonnance</legend>
+    <section class="item" *ngFor="let item of draft; index as i">
+      <label>Médicament
+        <input [name]="'medication-' + i" [(ngModel)]="item.medication" required maxlength="150"
+               placeholder="Ex. Amoxicilline 1g">
+      </label>
+      <label>Posologie
+        <input [name]="'dosage-' + i" [(ngModel)]="item.dosage" required maxlength="200"
+               placeholder="Ex. 1 comprimé matin et soir">
+      </label>
+      <label>Durée
+        <input [name]="'duration-' + i" [(ngModel)]="item.duration" required maxlength="100"
+               placeholder="Ex. 6 jours">
+      </label>
+      <button type="button" (click)="removeItem(i)" [disabled]="draft.length === 1"
+              [attr.aria-label]="'Retirer le médicament ' + (i + 1)">Retirer</button>
+    </section>
+
+    <button type="button" (click)="addItem()" [disabled]="draft.length >= maxItems">Ajouter un médicament</button>
+
+    <label class="notes">Recommandations / notes (facultatif)
+      <textarea name="notes" rows="3" [(ngModel)]="notes" maxlength="2000"
+                placeholder="Ex. À prendre pendant les repas"></textarea>
+    </label>
+
+    <p *ngIf="formError" class="error" role="alert">{{ formError }}</p>
+    <footer class="actions">
+      <button type="button" (click)="close()">Annuler</button>
+      <button class="primary" type="submit" [disabled]="form.invalid || saving">
+        {{ saving ? 'Enregistrement…' : 'Émettre l’ordonnance' }}
+      </button>
+    </footer>
+  </fieldset>
+</form>
+
+<p *ngIf="!loading && !loadError && !prescriptions.length && !draft.length" class="muted">
+  Aucune ordonnance pour ce dossier.
+</p>
+
+<details class="prescription" *ngFor="let p of prescriptions">
+  <summary>
+    {{ p.number }} · {{ p.issuedAt | date:'dd/MM/yyyy' }} · {{ authorName(p.dentist) }} ({{ p.items.length }} ligne(s))
+  </summary>
+  <ul class="items">
+    <li *ngFor="let item of p.items">
+      <strong>{{ item.medication }}</strong> — {{ item.dosage }} · <em>{{ item.duration }}</em>
+    </li>
+  </ul>
+  <p *ngIf="p.notes" class="note"><strong>Recommandations :</strong> {{ p.notes }}</p>
+  <p class="verify-ref">Code de vérification : <code>{{ p.verificationCode.slice(0, 12).toUpperCase() }}</code></p>
+  <button type="button" (click)="download(p)" [disabled]="!!downloadingId">
+    {{ downloadingId === p.id ? 'Préparation…' : 'Télécharger en PDF' }}
+  </button>
+</details>
