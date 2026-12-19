@@ -65,6 +65,11 @@ export const TOOTH_STATUSES = [
   'devitalisee', 'implant', 'absente', 'a-surveiller'
 ];
 
+/** Numérotation FDI des dents permanentes, indépendante des données du dossier. */
+export const TOOTH_NUMBERS = Array.from({ length: 32 }, (_, index) =>
+  (Math.floor(index / 8) + 1) * 10 + (index % 8) + 1
+);
+
 /** Libellés des états d'une dent ; tout état inconnu s'affiche tel quel. */
 export const TOOTH_STATUS_LABELS: Record<string, string> = {
   'non-renseigne': 'Non renseigné',

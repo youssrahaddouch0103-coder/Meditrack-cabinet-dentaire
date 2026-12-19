@@ -1,9 +1,13 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
 import { PatientService } from '../../services/patient.service';
 import { AuthService } from '../../services/auth.service';
+import { TreatmentPlanService } from '../../services/treatment-plan.service';
 import { Patient, TOOTH_STATUS_LABELS } from '../../models/patient.model';
+import { PLAN_STATUS_LABELS, TreatmentPlan } from '../../models/treatment-plan.model';
 
 /** Espace patient : le patient consulte son propre dossier, sans pouvoir le modifier, et l'exporte en PDF. */
 @Component({
@@ -69,6 +73,23 @@ import { Patient, TOOTH_STATUS_LABELS } from '../../models/patient.model';
           </ul>
           <p class="muted" *ngIf="examinedTeeth(p).length === 0">Aucune dent renseignée pour le moment.</p>
         </section>
+
+        <section class="card">
+          <h2>Mes plans de traitement et devis</h2>
+          <p class="state" *ngIf="plansLoading" role="status">Chargement des devis…</p>
+          <p class="error" *ngIf="plansError" role="alert">{{ plansError }} <button type="button" class="btn ghost" (click)="loadPlans()">Réessayer</button></p>
+          <p class="muted" *ngIf="!plansLoading && !plansError && !plans.length">Aucun devis pour le moment.</p>
+          <p class="error" *ngIf="quoteError" role="alert">{{ quoteError }}</p>
+          <details class="quote" *ngFor="let plan of plans">
+            <summary>Devis du {{ plan.createdAt | date:'dd/MM/yyyy' }} · {{ planStatuses[plan.status] }} · {{ plan.totalCents / 100 | number:'1.2-2' }} MAD</summary>
+            <ul>
+              <li *ngFor="let item of plan.items">Dent {{ item.tooth }} · {{ item.procedure }} · {{ item.sessions }} séance(s) à {{ item.rateCents / 100 | number:'1.2-2' }} MAD</li>
+            </ul>
+            <button type="button" class="btn ghost" (click)="downloadQuote(plan)" [disabled]="!!downloadingQuote">
+              {{ downloadingQuote === plan.id ? 'Préparation…' : 'Télécharger le devis (PDF)' }}
+            </button>
+          </details>
+        </section>
       </ng-container>
     </main>
   `,
@@ -97,27 +118,59 @@ import { Patient, TOOTH_STATUS_LABELS } from '../../models/patient.model';
     .fields dd { margin: 0; }
     .teeth { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
     .teeth li { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-color, #e2e8f0); }
+    .quote { padding: 10px 0; border-top: 1px solid var(--border-color, #e2e8f0); }
+    .quote summary { cursor: pointer; font-weight: 600; }
+    .quote ul { margin: 8px 0 12px; }
     @media (max-width: 600px) { .fields { grid-template-columns: 1fr; } }
   `]
 })
 export class MyRecordComponent implements OnInit {
+  private readonly destroyRef = inject(DestroyRef);
   patient?: Patient;
   loading = true;
   errorMessage = '';
   downloading = false;
   pdfError = '';
+  readonly planStatuses = PLAN_STATUS_LABELS;
+  plans: TreatmentPlan[] = [];
+  plansLoading = false;
+  plansError = '';
+  quoteError = '';
+  downloadingQuote?: string;
 
-  constructor(private patientService: PatientService, private auth: AuthService, private router: Router) {}
+  constructor(private patientService: PatientService, private auth: AuthService, private router: Router, private planService: TreatmentPlanService) {}
 
   ngOnInit(): void {
     this.patientService.getMine().subscribe({
-      next: (patient) => { this.patient = patient; this.loading = false; },
+      next: (patient) => { this.patient = patient; this.loading = false; this.loadPlans(); },
       error: (err) => {
         this.errorMessage = err?.status === 404
           ? "Votre dossier n'est pas encore disponible en ligne. Demandez au cabinet de le rattacher à votre compte."
           : 'Impossible de charger votre dossier pour le moment.';
         this.loading = false;
       }
+    });
+  }
+
+  loadPlans(): void {
+    this.plansLoading = true;
+    this.plansError = '';
+    this.planService.listMine().pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.plansLoading = false)
+    ).subscribe({
+      next: (plans) => this.plans = plans,
+      error: () => this.plansError = 'Impossible de charger vos devis.'
+    });
+  }
+
+  downloadQuote(plan: TreatmentPlan): void {
+    this.downloadingQuote = plan.id;
+    this.quoteError = '';
+    this.planService.downloadMine(plan.id).pipe(
+      takeUntilDestroyed(this.destroyRef), finalize(() => this.downloadingQuote = undefined)
+    ).subscribe({
+      next: (blob) => this.savePdf(blob, `devis-${plan.id}.pdf`),
+      error: () => this.quoteError = 'Impossible de télécharger le devis pour le moment.'
     });
   }
 
@@ -142,16 +195,20 @@ export class MyRecordComponent implements OnInit {
     this.pdfError = '';
     this.patientService.downloadMinePdf().subscribe({
       next: (blob) => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `dossier-${this.patient?.fileNumber || 'patient'}.pdf`;
-        a.click();
-        URL.revokeObjectURL(url);
+        this.savePdf(blob, `dossier-${this.patient?.fileNumber || 'patient'}.pdf`);
         this.downloading = false;
       },
       error: () => { this.pdfError = "Le PDF n'a pas pu être généré. Réessayez plus tard."; this.downloading = false; }
     });
+  }
+
+  private savePdf(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
   }
 
   logout(): void {

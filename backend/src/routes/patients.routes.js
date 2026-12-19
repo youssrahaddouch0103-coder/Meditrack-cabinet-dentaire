@@ -7,6 +7,8 @@ const rules = require('../validators/patients.validators');
 const patients = require('../controllers/patients.controller');
 const consultations = require('../controllers/consultations.controller');
 const consultationRules = require('../validators/consultations.validators');
+const treatmentPlans = require('../controllers/treatmentPlans.controller');
+const planRules = require('../validators/treatmentPlans.validators');
 
 router.use(authenticate);
 
@@ -16,6 +18,10 @@ router.get('/:id', authorize('dentiste', 'assistant'), validate(rules.byId), asy
 
 // Comptes-rendus de consultation du dossier (MTD-25) : lecture par le dentiste et l'assistant(e)
 router.get('/:id/consultations', authorize('dentiste', 'assistant'), validate(consultationRules.byPatient), asyncHandler(consultations.listForPatient));
+
+router.get('/:id/treatment-plans', authorize('dentiste'), validate(planRules.byPatient), asyncHandler(treatmentPlans.listForPatient));
+router.post('/:id/treatment-plans', authorize('dentiste'), validate(planRules.create), asyncHandler(treatmentPlans.create));
+router.put('/:id/treatment-plans/:planId', authorize('dentiste'), validate(planRules.update), asyncHandler(treatmentPlans.update));
 
 // Journal des accès : dentiste et admin
 router.get('/:id/access-log', authorize('dentiste', 'admin'), validate(rules.byId), asyncHandler(patients.accessLog));

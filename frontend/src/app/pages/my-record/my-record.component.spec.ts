@@ -4,6 +4,8 @@ import { of, throwError } from 'rxjs';
 import { MyRecordComponent } from './my-record.component';
 import { PatientService } from '../../services/patient.service';
 import { AuthService } from '../../services/auth.service';
+import { TreatmentPlanService } from '../../services/treatment-plan.service';
+import { TreatmentPlan } from '../../models/treatment-plan.model';
 
 const patient = {
   id: 'p1', fileNumber: 'P-000007', firstName: 'Sara', lastName: 'Alaoui', birthDate: '1990-05-01',
@@ -12,11 +14,12 @@ const patient = {
   history: [], createdAt: '', updatedAt: ''
 };
 
-function setup(service: Partial<PatientService>) {
+function setup(service: Partial<PatientService>, plans: Partial<TreatmentPlanService> = { listMine: () => of([]) }) {
   const auth = jasmine.createSpyObj<AuthService>('AuthService', ['logout']);
   TestBed.configureTestingModule({
     imports: [MyRecordComponent],
-    providers: [provideRouter([]), { provide: PatientService, useValue: service }, { provide: AuthService, useValue: auth }]
+    providers: [provideRouter([]), { provide: PatientService, useValue: service }, { provide: AuthService, useValue: auth },
+      { provide: TreatmentPlanService, useValue: plans }]
   });
   const fixture = TestBed.createComponent(MyRecordComponent);
   fixture.detectChanges();
@@ -60,6 +63,22 @@ describe('MyRecordComponent (espace patient)', () => {
     const { fixture } = setup({ getMine: () => of(patient as any), downloadMinePdf: () => throwError(() => new Error('500')) });
     fixture.componentInstance.downloadPdf();
     expect(fixture.componentInstance.pdfError).toContain('PDF');
+  });
+
+  it('affiche les actes, le statut et le total d’un devis et télécharge son PDF', () => {
+    const plan: TreatmentPlan = {
+      id: 'plan1', status: 'accepte', totalCents: 39535, version: 1, createdAt: '2026-12-18', updatedAt: '2026-12-18',
+      items: [{ tooth: 36, procedure: 'Couronne', sessions: 1, rateCents: 39535, amountCents: 39535 }]
+    };
+    const download = jasmine.createSpy('downloadMine').and.returnValue(of(new Blob(['%PDF-'])));
+    const { fixture } = setup({ getMine: () => of(patient as any) }, { listMine: () => of([plan]), downloadMine: download });
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.querySelector('summary')?.textContent).toContain('Accepté');
+    expect(element.querySelector('.quote li')?.textContent).toContain('Dent 36 · Couronne');
+    const click = spyOn(HTMLAnchorElement.prototype, 'click');
+    element.querySelector<HTMLButtonElement>('.quote button')?.click();
+    expect(download).toHaveBeenCalledOnceWith('plan1');
+    expect(click).toHaveBeenCalled();
   });
 
   it('se déconnecte et revient au site', () => {
