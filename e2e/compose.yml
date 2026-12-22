@@ -1,0 +1,9 @@
+services:
+  api:
+    environment:
+      MONGO_URI: mongodb://mongo:27017/meditrack_e2e
+      TWO_FACTOR_ENABLED: 'false'
+      AUTH_RATE_LIMIT: '1000'
+      SMTP_HOST: ''
+      TWILIO_TEST_ACCOUNT_SID: ''
+      TWILIO_TEST_AUTH_TOKEN: ''
