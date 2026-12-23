@@ -1,5 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+// Le champ specialty est peuplé (populate) : le modèle Specialty doit être enregistré avec User (MTD-58)
+require('./Specialty');
 
 const ROLES = ['patient', 'dentiste', 'assistant', 'admin'];
 const SALT_ROUNDS = 12;
