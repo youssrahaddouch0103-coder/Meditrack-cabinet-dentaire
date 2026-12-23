@@ -48,7 +48,7 @@ import { AuthService } from '../../../services/auth.service';
             </div>
             <div class="error-msg" *ngIf="f['newPassword'].invalid && (f['newPassword'].touched || isSubmitted)">
               <span *ngIf="f['newPassword'].errors?.['required']">Veuillez saisir votre nouveau mot de passe.</span>
-              <span *ngIf="f['newPassword'].errors?.['minlength']">Le mot de passe doit contenir au moins 6 caractères.</span>
+              <span *ngIf="f['newPassword'].errors?.['minlength'] || f['newPassword'].errors?.['maxlength']">Le mot de passe doit contenir entre {{ minLength }} et {{ maxLength }} caractères.</span>
             </div>
           </div>
 
@@ -305,6 +305,9 @@ import { AuthService } from '../../../services/auth.service';
 })
 export class AdminResetPasswordComponent implements OnInit {
   resetForm!: FormGroup;
+  /** Mêmes bornes que l'API (auth.validators.js) et que l'inscription (MTD-60). */
+  readonly minLength = 8;
+  readonly maxLength = 128;
   token = '';
   isSubmitted = false;
   isLoading = false;
@@ -326,7 +329,7 @@ export class AdminResetPasswordComponent implements OnInit {
     }
 
     this.resetForm = this.fb.group({
-      newPassword: ['', [Validators.required, Validators.minLength(6)]],
+      newPassword: ['', [Validators.required, Validators.minLength(this.minLength), Validators.maxLength(this.maxLength)]],
       confirmPassword: ['', [Validators.required]]
     }, { validators: this.passwordMatchValidator });
   }
@@ -353,7 +356,9 @@ export class AdminResetPasswordComponent implements OnInit {
       },
       error: (err) => {
         this.isLoading = false;
-        this.errorMessage = err.error?.message || 'Erreur lors de la réinitialisation du mot de passe.';
+        const details = err.error?.details;
+        this.errorMessage = (Array.isArray(details) && details[0]?.message) || err.error?.message
+          || 'Erreur lors de la réinitialisation du mot de passe.';
       }
     });
   }
