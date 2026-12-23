@@ -103,203 +103,32 @@
         </div>
       </div>
 
-      <!-- Right Column: Reactive Appointment Form -->
-      <div class="appointment-form-wrapper">
-        
-        <!-- Feedback Success Banner -->
-        <div class="success-banner" *ngIf="submissionSuccess" role="alert">
-          <span class="material-symbols-outlined banner-icon">check_circle</span>
-          <div class="banner-text">
-            <strong>Demande enregistrée !</strong>
-            <p>{{ successMessage }}</p>
-          </div>
+      <!-- Right Column: online booking from the patient space (MTD-32) -->
+      <div class="appointment-form-wrapper booking-cta">
+        <span class="material-symbols-outlined cta-icon">event_available</span>
+        <h3 class="info-card-title">Réservez en ligne, en temps réel</h3>
+        <p class="info-card-subtitle">
+          Choisissez votre dentiste et un créneau libre dans son agenda : le rendez-vous est confirmé immédiatement,
+          avec un e-mail de confirmation et un rappel par SMS la veille.
+        </p>
+        <ol class="cta-steps">
+          <li>Connectez-vous ou créez votre compte patient.</li>
+          <li>Dans « Mon espace », choisissez le dentiste puis le créneau.</li>
+          <li>Annulez ou déplacez votre rendez-vous à tout moment depuis votre espace.</li>
+        </ol>
+        <div class="form-actions cta-actions">
+          <a *ngIf="isPatient; else guest" routerLink="/mon-dossier" class="btn-submit">
+            <span class="material-symbols-outlined btn-icon">calendar_month</span>
+            <span>Prendre rendez-vous</span>
+          </a>
+          <ng-template #guest>
+            <a routerLink="/admin/connexion" class="btn-submit">
+              <span class="material-symbols-outlined btn-icon">login</span>
+              <span>Se connecter pour réserver</span>
+            </a>
+            <a routerLink="/inscription" class="btn-secondary-cta">Créer un compte patient</a>
+          </ng-template>
         </div>
-
-        <!-- Feedback Error Banner -->
-        <div class="error-banner" *ngIf="errorMessage" role="alert" style="background: #fef2f2; border: 1px solid #fca5a5; border-radius: 12px; padding: 16px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px; color: #991b1b;">
-          <span class="material-symbols-outlined" style="color: #dc2626;">error</span>
-          <div>
-            <strong>Erreur</strong>
-            <p style="margin: 4px 0 0 0; font-size: 0.9rem;">{{ errorMessage }}</p>
-          </div>
-        </div>
-
-        <form [formGroup]="appointmentForm" (ngSubmit)="onSubmit()" class="appointment-form" novalidate>
-          
-          <!-- Row 1: Full Name & Phone -->
-          <div class="form-row">
-            <!-- Full Name -->
-            <div class="form-group" [class.has-error]="f['fullName'].invalid && (f['fullName'].touched || isSubmitted)">
-              <label for="fullName" class="form-label">
-                Nom et prénom <span class="required-star">*</span>
-              </label>
-              <div class="input-wrapper">
-                <span class="material-symbols-outlined field-icon">person</span>
-                <input 
-                  type="text" 
-                  id="fullName" 
-                  formControlName="fullName" 
-                  class="form-control" 
-                  placeholder="ex. Jean Dupont"
-                  autocomplete="name">
-              </div>
-              <div class="error-msg" *ngIf="f['fullName'].invalid && (f['fullName'].touched || isSubmitted)">
-                <span *ngIf="f['fullName'].errors?.['required']">Veuillez renseigner votre nom complet.</span>
-                <span *ngIf="f['fullName'].errors?.['minlength']">Au moins 2 caractères requis.</span>
-              </div>
-            </div>
-
-            <!-- Phone Number -->
-            <div class="form-group" [class.has-error]="f['phone'].invalid && (f['phone'].touched || isSubmitted)">
-              <label for="phone" class="form-label">
-                Numéro de téléphone <span class="required-star">*</span>
-              </label>
-              <div class="input-wrapper">
-                <span class="material-symbols-outlined field-icon">phone</span>
-                <input 
-                  type="tel" 
-                  id="phone" 
-                  formControlName="phone" 
-                  class="form-control" 
-                  placeholder="ex. 06 71 35 95 70"
-                  autocomplete="tel">
-              </div>
-              <div class="error-msg" *ngIf="f['phone'].invalid && (f['phone'].touched || isSubmitted)">
-                <span *ngIf="f['phone'].errors?.['required']">Veuillez saisir votre téléphone.</span>
-                <span *ngIf="f['phone'].errors?.['pattern']">Numéro de téléphone invalide (8 à 20 chiffres).</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 2: Email & Care Type -->
-          <div class="form-row">
-            <!-- Email -->
-            <div class="form-group" [class.has-error]="f['email'].invalid && (f['email'].touched || isSubmitted)">
-              <label for="email" class="form-label">
-                Adresse e-mail <span class="required-star">*</span>
-              </label>
-              <div class="input-wrapper">
-                <span class="material-symbols-outlined field-icon">mail</span>
-                <input 
-                  type="email" 
-                  id="email" 
-                  formControlName="email" 
-                  class="form-control" 
-                  placeholder="ex. jean.dupont@email.fr"
-                  autocomplete="email">
-              </div>
-              <div class="error-msg" *ngIf="f['email'].invalid && (f['email'].touched || isSubmitted)">
-                <span *ngIf="f['email'].errors?.['required']">Veuillez renseigner votre adresse email.</span>
-                <span *ngIf="f['email'].errors?.['email']">Format d’adresse e-mail invalide.</span>
-              </div>
-            </div>
-
-            <!-- Desired Care -->
-            <div class="form-group" [class.has-error]="f['careType'].invalid && (f['careType'].touched || isSubmitted)">
-              <label for="careType" class="form-label">
-                Soin souhaité <span class="required-star">*</span>
-              </label>
-              <div class="input-wrapper">
-                <span class="material-symbols-outlined field-icon">medical_services</span>
-                <select id="careType" formControlName="careType" class="form-control select-control">
-                  <option value="" disabled selected>Sélectionnez une spécialité ou un soin</option>
-                  <option *ngFor="let care of careOptions" [value]="care">{{ care }}</option>
-                </select>
-              </div>
-              <div class="error-msg" *ngIf="f['careType'].invalid && (f['careType'].touched || isSubmitted)">
-                <span *ngIf="f['careType'].errors?.['required']">Veuillez choisir une spécialité ou un soin.</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Row 3: Date & Time -->
-          <div class="form-row">
-            <!-- Desired Date -->
-            <div class="form-group" [class.has-error]="f['preferredDate'].invalid && (f['preferredDate'].touched || isSubmitted)">
-              <label for="preferredDate" class="form-label">
-                Date souhaitée <span class="required-star">*</span>
-              </label>
-              <div class="input-wrapper">
-                <span class="material-symbols-outlined field-icon">calendar_today</span>
-                <input 
-                  type="date" 
-                  id="preferredDate" 
-                  formControlName="preferredDate" 
-                  [min]="minDate"
-                  class="form-control date-control">
-              </div>
-              <div class="error-msg" *ngIf="f['preferredDate'].invalid && (f['preferredDate'].touched || isSubmitted)">
-                <span *ngIf="f['preferredDate'].errors?.['required']">Veuillez sélectionner une date.</span>
-                <span *ngIf="f['preferredDate'].errors?.['pastDate']">La date ne peut pas être antérieure à aujourd’hui.</span>
-              </div>
-            </div>
-
-            <!-- Desired Time Slot -->
-            <div class="form-group" [class.has-error]="f['preferredTime'].invalid && (f['preferredTime'].touched || isSubmitted)">
-              <label for="preferredTime" class="form-label">
-                Heure souhaitée <span class="required-star">*</span>
-              </label>
-              <div class="input-wrapper">
-                <span class="material-symbols-outlined field-icon">schedule</span>
-                <select id="preferredTime" formControlName="preferredTime" class="form-control select-control">
-                  <option value="" disabled selected>Choisissez un horaire</option>
-                  <option *ngFor="let slot of timeSlotOptions" [value]="slot.value">{{ slot.label }}</option>
-                </select>
-              </div>
-              <div class="error-msg" *ngIf="f['preferredTime'].invalid && (f['preferredTime'].touched || isSubmitted)">
-                <span *ngIf="f['preferredTime'].errors?.['required']">Veuillez sélectionner une heure.</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Optional Message -->
-          <div class="form-group">
-            <label for="message" class="form-label">
-              Précisions ou message <span class="optional-tag">(facultatif)</span>
-            </label>
-            <div class="input-wrapper">
-              <textarea 
-                id="message" 
-                formControlName="message" 
-                rows="3" 
-                class="form-control textarea-control" 
-                placeholder="Indiquez ici toute précision utile (ex. symptômes, appréhensions, questions)..."></textarea>
-            </div>
-          </div>
-
-          <!-- Privacy Policy Checkbox -->
-          <div class="form-group checkbox-group" [class.has-error]="f['privacyConsent'].invalid && (f['privacyConsent'].touched || isSubmitted)">
-            <label class="checkbox-label" for="privacyConsent">
-              <input 
-                type="checkbox" 
-                id="privacyConsent" 
-                formControlName="privacyConsent" 
-                class="checkbox-input">
-              <span class="checkbox-custom"></span>
-              <span class="checkbox-text">
-                J’accepte que mes données personnelles soient traitées afin d’organiser mon rendez-vous médical. <span class="required-star">*</span>
-              </span>
-            </label>
-            <div class="error-msg" *ngIf="f['privacyConsent'].invalid && (f['privacyConsent'].touched || isSubmitted)">
-              <span>Vous devez accepter la politique de confidentialité pour envoyer votre demande.</span>
-            </div>
-          </div>
-
-          <!-- Submit Button -->
-          <div class="form-actions">
-            <button 
-              type="submit" 
-              class="btn-submit" 
-              [disabled]="isSubmitting"
-              [class.loading]="isSubmitting">
-              <span class="material-symbols-outlined btn-icon" *ngIf="!isSubmitting">send</span>
-              <span class="material-symbols-outlined btn-spinner" *ngIf="isSubmitting">sync</span>
-              <span>{{ isSubmitting ? 'Validation en cours...' : 'Envoyer la demande' }}</span>
-            </button>
-          </div>
-
-        </form>
-
       </div>
 
     </div>

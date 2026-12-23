@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { AdminPatientsComponent } from './admin-patients.component';
 import { PatientService } from '../../../services/patient.service';
+import { AuthService } from '../../../services/auth.service';
 
 const page = (lastNames: string[], extra = {}) => ({
   patients: lastNames.map((lastName, i) => ({
@@ -15,13 +16,36 @@ const page = (lastNames: string[], extra = {}) => ({
 describe('AdminPatientsComponent', () => {
   let fixture: ComponentFixture<AdminPatientsComponent>;
   let service: jasmine.SpyObj<PatientService>;
+  let role = 'dentiste';
 
   beforeEach(() => {
+    role = 'dentiste';
     service = jasmine.createSpyObj<PatientService>('PatientService', ['list']);
     TestBed.configureTestingModule({
       imports: [AdminPatientsComponent],
-      providers: [provideRouter([]), { provide: PatientService, useValue: service }]
+      providers: [provideRouter([]), { provide: PatientService, useValue: service },
+        { provide: AuthService, useValue: { hasRole: (...roles: string[]) => roles.includes(role) } }]
     });
+  });
+
+  it('propose « Nouveau dossier » au dentiste seulement, et ouvre le formulaire', () => {
+    service.list.and.returnValue(of(page(['Alaoui'])));
+    fixture = TestBed.createComponent(AdminPatientsComponent);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('.btn-new') as HTMLButtonElement;
+    expect(button).not.toBeNull();
+    button.click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-new-patient-form')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.btn-new')).toBeNull();
+  });
+
+  it("n'affiche pas « Nouveau dossier » à l'assistant(e)", () => {
+    role = 'assistant';
+    service.list.and.returnValue(of(page(['Alaoui'])));
+    fixture = TestBed.createComponent(AdminPatientsComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.btn-new')).toBeNull();
   });
 
   it('affiche les dossiers avec leur numéro et signale les allergies', () => {

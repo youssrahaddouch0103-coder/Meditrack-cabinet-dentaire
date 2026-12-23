@@ -21,9 +21,9 @@
 
       <!-- CTA Buttons -->
       <div class="hero-actions">
-        <a href="#rendez-vous" class="btn-primary">
-          <span class="material-symbols-outlined">calendar_add_on</span>
-          <span>Prendre rendez-vous</span>
+        <a [routerLink]="isPatient ? '/mon-dossier' : '/inscription'" class="btn-primary">
+          <span class="material-symbols-outlined">{{ isPatient ? 'folder_shared' : 'person_add' }}</span>
+          <span>{{ isPatient ? 'Mon espace patient' : 'Créer mon compte patient' }}</span>
         </a>
 
         <a href="#specialites" class="btn-secondary">

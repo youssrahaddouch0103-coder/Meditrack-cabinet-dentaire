@@ -10,12 +10,13 @@ import { PrescriptionService } from '../../services/prescription.service';
 import { Patient, TOOTH_STATUS_LABELS } from '../../models/patient.model';
 import { PLAN_STATUS_LABELS, TreatmentPlan } from '../../models/treatment-plan.model';
 import { Prescription } from '../../models/prescription.model';
+import { PatientAppointmentsComponent } from './booking/patient-appointments.component';
 
 /** Espace patient : le patient consulte son propre dossier, sans pouvoir le modifier, et l'exporte en PDF. */
 @Component({
   selector: 'app-my-record',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, PatientAppointmentsComponent],
   template: `
     <main class="my-record">
       <header class="top">
@@ -24,6 +25,9 @@ import { Prescription } from '../../models/prescription.model';
           <span class="material-symbols-outlined">logout</span> Déconnexion
         </button>
       </header>
+
+      <!-- Rendez-vous : disponibles même avant le rattachement du dossier (nouveau patient) -->
+      <app-patient-appointments></app-patient-appointments>
 
       <p class="state" *ngIf="loading">Chargement de votre dossier…</p>
       <div class="notice" *ngIf="!loading && errorMessage" role="alert">

@@ -8,6 +8,8 @@ import { TreatmentPlanService } from '../../services/treatment-plan.service';
 import { PrescriptionService } from '../../services/prescription.service';
 import { TreatmentPlan } from '../../models/treatment-plan.model';
 import { Prescription } from '../../models/prescription.model';
+import { AppointmentService } from '../../services/appointment.service';
+import { AvailabilityService } from '../../services/availability.service';
 
 const patient = {
   id: 'p1', fileNumber: 'P-000007', firstName: 'Sara', lastName: 'Alaoui', birthDate: '1990-05-01',
@@ -25,7 +27,9 @@ function setup(
   TestBed.configureTestingModule({
     imports: [MyRecordComponent],
     providers: [provideRouter([]), { provide: PatientService, useValue: service }, { provide: AuthService, useValue: auth },
-      { provide: TreatmentPlanService, useValue: plans }, { provide: PrescriptionService, useValue: prescriptions }]
+      { provide: TreatmentPlanService, useValue: plans }, { provide: PrescriptionService, useValue: prescriptions },
+      { provide: AppointmentService, useValue: { mine: () => of([]), dentists: () => of([]) } },
+      { provide: AvailabilityService, useValue: { slots: () => of({ slotDuration: 30, from: '', to: '', days: [] }) } }]
   });
   const fixture = TestBed.createComponent(MyRecordComponent);
   fixture.detectChanges();

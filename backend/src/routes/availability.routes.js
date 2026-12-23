@@ -12,6 +12,9 @@ router.use(authenticate);
 router.get('/me', authorize('dentiste'), asyncHandler(availability.getMine));
 router.put('/me', authorize('dentiste'), validate(rules.update), asyncHandler(availability.updateMine));
 
+// Dentistes qui ont publié leurs horaires : liste proposée au patient pour réserver (MTD-32)
+router.get('/dentists', asyncHandler(availability.dentists));
+
 // Créneaux libres d'un dentiste : tout utilisateur connecté (le patient en aura besoin pour réserver)
 router.get('/:dentistId/slots', validate(rules.slots), asyncHandler(availability.slots));
 
