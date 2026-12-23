@@ -1,0 +1,51 @@
+@startuml
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #334155
+skinparam ClassBorderColor #0369a1
+skinparam ClassBackgroundColor #f0f9ff
+skinparam ClassHeaderBackgroundColor #e0f2fe
+skinparam UsecaseBorderColor #0369a1
+skinparam UsecaseBackgroundColor #f0f9ff
+skinparam ActorBorderColor #0f172a
+skinparam ActivityBorderColor #0369a1
+skinparam ActivityBackgroundColor #f0f9ff
+skinparam SwimlaneTitleFontStyle bold
+skinparam NoteBackgroundColor #fefce8
+skinparam NoteBorderColor #ca8a04
+skinparam ParticipantBorderColor #0369a1
+skinparam ParticipantBackgroundColor #f0f9ff
+skinparam SequenceLifeLineBorderColor #94a3b8
+skinparam ComponentBorderColor #0369a1
+skinparam ComponentBackgroundColor #f0f9ff
+skinparam NodeBorderColor #0f172a
+skinparam NodeBackgroundColor #f8fafc
+skinparam DatabaseBorderColor #15803d
+skinparam DatabaseBackgroundColor #f0fdf4
+skinparam PackageBorderColor #64748b
+start
+:Enter email and password;
+if (Too many attempts from this IP?) then (yes)
+  :HTTP 429, try later;
+  stop
+endif
+if (Credentials valid and account active?) then (no)
+  :Generic error message;
+  stop
+else (yes)
+endif
+if (2FA enabled?) then (yes)
+  :Generate 6-digit code (hashed, valid 5 min);
+  :Send code by email;
+  :User enters code;
+  if (Code correct and not expired\n(max 3 attempts)?) then (no)
+    :Reject, challenge locked after 3 failures;
+    stop
+  endif
+endif
+:Issue signed JWT (role, expiry);
+:Redirect by role\n(patient space / dashboard);
+stop
+@enduml

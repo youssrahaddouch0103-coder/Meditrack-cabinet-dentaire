@@ -1,0 +1,62 @@
+@startuml
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #334155
+skinparam ClassBorderColor #0369a1
+skinparam ClassBackgroundColor #f0f9ff
+skinparam ClassHeaderBackgroundColor #e0f2fe
+skinparam UsecaseBorderColor #0369a1
+skinparam UsecaseBackgroundColor #f0f9ff
+skinparam ActorBorderColor #0f172a
+skinparam ActivityBorderColor #0369a1
+skinparam ActivityBackgroundColor #f0f9ff
+skinparam SwimlaneTitleFontStyle bold
+skinparam NoteBackgroundColor #fefce8
+skinparam NoteBorderColor #ca8a04
+skinparam ParticipantBorderColor #0369a1
+skinparam ParticipantBackgroundColor #f0f9ff
+skinparam SequenceLifeLineBorderColor #94a3b8
+skinparam ComponentBorderColor #0369a1
+skinparam ComponentBackgroundColor #f0f9ff
+skinparam NodeBorderColor #0f172a
+skinparam NodeBackgroundColor #f8fafc
+skinparam DatabaseBorderColor #15803d
+skinparam DatabaseBackgroundColor #f0fdf4
+skinparam PackageBorderColor #64748b
+|Patient|
+start
+:Log in to patient space;
+:Choose dentist and free slot;
+|MediTrack system|
+:Check slot is still free;
+if (Slot free?) then (yes)
+  :Record appointment;
+  :Send confirmation email;
+  :Send SMS reminder (D-1);
+else (no)
+  :Show conflict, refresh slots;
+  stop
+endif
+|Dentist|
+:See appointment in agenda;
+:Examine patient;
+:Write consultation report\n(diagnosis mandatory);
+if (Medication needed?) then (yes)
+  :Issue prescription;
+  |MediTrack system|
+  :Generate signed PDF\nwith QR verification code;
+  |Dentist|
+else (no)
+endif
+if (Further treatment needed?) then (yes)
+  :Propose treatment plan and quote;
+  |Patient|
+  :Review plan in patient space;
+else (no)
+endif
+|Patient|
+:Consult record, prescriptions\nand quotes online;
+stop
+@enduml

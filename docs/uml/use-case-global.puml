@@ -1,0 +1,84 @@
+@startuml
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #334155
+skinparam ClassBorderColor #0369a1
+skinparam ClassBackgroundColor #f0f9ff
+skinparam ClassHeaderBackgroundColor #e0f2fe
+skinparam UsecaseBorderColor #0369a1
+skinparam UsecaseBackgroundColor #f0f9ff
+skinparam ActorBorderColor #0f172a
+skinparam ActivityBorderColor #0369a1
+skinparam ActivityBackgroundColor #f0f9ff
+skinparam SwimlaneTitleFontStyle bold
+skinparam NoteBackgroundColor #fefce8
+skinparam NoteBorderColor #ca8a04
+skinparam ParticipantBorderColor #0369a1
+skinparam ParticipantBackgroundColor #f0f9ff
+skinparam SequenceLifeLineBorderColor #94a3b8
+skinparam ComponentBorderColor #0369a1
+skinparam ComponentBackgroundColor #f0f9ff
+skinparam NodeBorderColor #0f172a
+skinparam NodeBackgroundColor #f8fafc
+skinparam DatabaseBorderColor #15803d
+skinparam DatabaseBackgroundColor #f0fdf4
+skinparam PackageBorderColor #64748b
+left to right direction
+skinparam packageStyle rectangle
+actor Visitor as V
+actor Patient as P
+actor "Email / SMS\nservice" as N <<system>>
+V <|-- P
+rectangle "MediTrack" {
+  usecase "Browse clinic website" as UC0
+  usecase "Create patient account" as UC1
+  usecase "Verify prescription\n(QR code)" as UC18
+  usecase "Book an appointment" as UC3
+  usecase "Cancel / move\nappointment" as UC4
+  usecase "View own record\n(export PDF)" as UC5
+  usecase "Send confirmation\nand reminder" as UC17
+  usecase "Manage availability" as UC6
+  usecase "View agenda" as UC7
+  usecase "Create / update\npatient record" as UC8
+  usecase "Write consultation\nreport" as UC9
+  usecase "Issue PDF\nprescription" as UC10
+  usecase "Propose treatment\nplan and quote" as UC11
+  usecase "View activity\ndashboard" as UC12
+  usecase "Search patient\nrecords" as UC13
+  usecase "Manage supply stock" as UC14
+  usecase "Manage staff roles" as UC15
+  usecase "Activity reports by\nspecialty (CSV)" as UC16
+}
+actor Dentist as D
+actor Assistant as A
+actor Administrator as AD
+V --> UC0
+V --> UC1
+V --> UC18
+P --> UC3
+P --> UC4
+P --> UC5
+UC3 ..> UC17 : <<include>>
+UC4 ..> UC17 : <<include>>
+UC17 --> N
+UC6 <-- D
+UC7 <-- D
+UC8 <-- D
+UC9 <-- D
+UC10 <-- D
+UC11 <-- D
+UC12 <-- D
+UC13 <-- D
+UC13 <-- A
+UC14 <-- A
+UC15 <-- AD
+UC16 <-- AD
+UC10 .> UC9 : <<extend>>
+note bottom of AD
+  Every use case of Patient, Dentist,
+  Assistant and Administrator is reached
+  after «Log in (password + 2FA code)».
+end note
+@enduml

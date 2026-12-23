@@ -1,0 +1,49 @@
+@startuml
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #334155
+skinparam ClassBorderColor #0369a1
+skinparam ClassBackgroundColor #f0f9ff
+skinparam ClassHeaderBackgroundColor #e0f2fe
+skinparam UsecaseBorderColor #0369a1
+skinparam UsecaseBackgroundColor #f0f9ff
+skinparam ActorBorderColor #0f172a
+skinparam ActivityBorderColor #0369a1
+skinparam ActivityBackgroundColor #f0f9ff
+skinparam SwimlaneTitleFontStyle bold
+skinparam NoteBackgroundColor #fefce8
+skinparam NoteBorderColor #ca8a04
+skinparam ParticipantBorderColor #0369a1
+skinparam ParticipantBackgroundColor #f0f9ff
+skinparam SequenceLifeLineBorderColor #94a3b8
+skinparam ComponentBorderColor #0369a1
+skinparam ComponentBackgroundColor #f0f9ff
+skinparam NodeBorderColor #0f172a
+skinparam NodeBackgroundColor #f8fafc
+skinparam DatabaseBorderColor #15803d
+skinparam DatabaseBackgroundColor #f0fdf4
+skinparam PackageBorderColor #64748b
+top to bottom direction
+rectangle "HTTP request  /api/…" as R
+package "Express application (app.js)" {
+  component "Global middlewares\nhelmet · cors · json · rate limiter" as G
+  component "Routes  (routes/*.routes.js)\n/auth /patients /appointments /agenda /availability\n/consultations /prescriptions /me /stats /reports /stock /users" as RT
+  component "authenticate (JWT) → authorize(role)\n→ validate (express-validator)" as MW
+  component "Controllers  (controllers/*.js)\nuse-case logic, HTTP status codes" as C
+  component "Services  (services/*.js)\ncrypto AES-256-GCM · PDF (pdfkit, QR)\nmailer · SMS · 2FA · reminders · access log" as S
+  component "Models  (models/*.js, Mongoose)\nschemas, indexes, validation" as M
+  component "errorHandler · notFound" as E
+}
+database "MongoDB 7" as DB
+R --> G
+G --> RT
+RT --> MW
+MW --> C
+C --> S
+C --> M
+S --> M
+M --> DB
+C ..> E : next(err)
+@enduml

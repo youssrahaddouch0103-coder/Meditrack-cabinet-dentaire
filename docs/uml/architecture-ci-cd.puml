@@ -1,0 +1,56 @@
+@startuml
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #334155
+skinparam ClassBorderColor #0369a1
+skinparam ClassBackgroundColor #f0f9ff
+skinparam ClassHeaderBackgroundColor #e0f2fe
+skinparam UsecaseBorderColor #0369a1
+skinparam UsecaseBackgroundColor #f0f9ff
+skinparam ActorBorderColor #0f172a
+skinparam ActivityBorderColor #0369a1
+skinparam ActivityBackgroundColor #f0f9ff
+skinparam SwimlaneTitleFontStyle bold
+skinparam NoteBackgroundColor #fefce8
+skinparam NoteBorderColor #ca8a04
+skinparam ParticipantBorderColor #0369a1
+skinparam ParticipantBackgroundColor #f0f9ff
+skinparam SequenceLifeLineBorderColor #94a3b8
+skinparam ComponentBorderColor #0369a1
+skinparam ComponentBackgroundColor #f0f9ff
+skinparam NodeBorderColor #0f172a
+skinparam NodeBackgroundColor #f8fafc
+skinparam DatabaseBorderColor #15803d
+skinparam DatabaseBackgroundColor #f0fdf4
+skinparam PackageBorderColor #64748b
+left to right direction
+actor Developer as Dev
+node "GitHub" {
+  component "Feature branch\nMTD-xx-…" as BR
+  component "Pull request\n→ main" as PR
+  component "main" as MAIN
+}
+node "GitHub Actions  (quality.yml)" {
+  component "Job api\nnpm ci · Jest + Supertest\ncoverage ≥ 60 %\n(mongo:7 service)" as J1
+  component "Job angular\nnpm ci · Karma + Jasmine\nChrome headless, coverage" as J2
+  component "Job cypress\ndocker compose up --build\nseed · Cypress E2E" as J3
+}
+node "Review" {
+  component "Teammate tests PR\non Docker, approves" as REV
+}
+node "Delivery" {
+  component "git pull\ndocker compose up -d --build\nnpm run seed / seed:demo" as DEP
+}
+Dev --> BR : commit "MTD-xx …"
+BR --> PR
+PR --> J1
+PR --> J2
+PR --> J3
+J1 --> REV
+J2 --> REV
+J3 --> REV
+REV --> MAIN : merge
+MAIN --> DEP
+@enduml

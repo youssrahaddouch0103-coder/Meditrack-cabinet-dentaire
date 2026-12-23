@@ -1,0 +1,106 @@
+@startuml
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #334155
+skinparam ClassBorderColor #0369a1
+skinparam ClassBackgroundColor #f0f9ff
+skinparam ClassHeaderBackgroundColor #e0f2fe
+skinparam UsecaseBorderColor #0369a1
+skinparam UsecaseBackgroundColor #f0f9ff
+skinparam ActorBorderColor #0f172a
+skinparam ActivityBorderColor #0369a1
+skinparam ActivityBackgroundColor #f0f9ff
+skinparam SwimlaneTitleFontStyle bold
+skinparam NoteBackgroundColor #fefce8
+skinparam NoteBorderColor #ca8a04
+skinparam ParticipantBorderColor #0369a1
+skinparam ParticipantBackgroundColor #f0f9ff
+skinparam SequenceLifeLineBorderColor #94a3b8
+skinparam ComponentBorderColor #0369a1
+skinparam ComponentBackgroundColor #f0f9ff
+skinparam NodeBorderColor #0f172a
+skinparam NodeBackgroundColor #f8fafc
+skinparam DatabaseBorderColor #15803d
+skinparam DatabaseBackgroundColor #f0fdf4
+skinparam PackageBorderColor #64748b
+hide empty methods
+class User {
+  firstName, lastName
+  email, phone
+  password : bcrypt hash
+  role : patient | dentiste | assistant | admin
+  title, active
+  lockUntil
+}
+class Specialty {
+  slug, name
+  description
+}
+class Patient {
+  fileNumber : P-000001
+  firstName, lastName
+  birthDate, email, phone, address
+  medicalHistoryEnc : AES-256
+  allergiesEnc : AES-256
+  ongoingTreatmentsEnc : AES-256
+  odontogram : Tooth[32]
+  history : HistoryEntry[]
+}
+class Availability {
+  slotDuration : 15 | 20 | 30 | 45 | 60
+  weekly : TimeRange[]
+  closedDays : ClosedDay[]
+}
+class Appointment {
+  date, start, end
+  reason
+  status : confirme | annule
+  confirmationEmail, reminderSms
+}
+class Consultation {
+  date, start
+  reasonEnc, examinationEnc
+  diagnosisEnc, notesEnc
+}
+class Prescription {
+  number : ORD-2026-00001
+  verificationCode
+  issuedAt
+  itemsEnc, notesEnc
+}
+class TreatmentPlan {
+  status : propose | accepte | refuse
+  itemsEnc (act, tooth, price)
+}
+class Supply {
+  name, quantity
+  minimumQuantity
+  movements : Movement[]
+}
+class AccessLog {
+  action : creation | consultation
+  | modification | export-pdf
+  fields, ip, at
+}
+class TwoFactorChallenge {
+  codeHash, attempts
+  expiresAt
+}
+User "0..*" --> "0..1" Specialty : practises
+User "0..1" --> "0..1" Patient : patientRecord
+Patient "0..*" --> "1" User : createdBy
+User "1" -- "0..1" Availability : dentist
+Appointment "0..*" --> "1" User : patient
+Appointment "0..*" --> "1" User : dentist
+Consultation "0..1" --> "1" Appointment
+Consultation "0..*" --> "1" Patient
+Prescription "0..*" --> "1" Patient
+Prescription "0..*" --> "1" User : dentist
+TreatmentPlan "0..*" --> "1" Patient
+AccessLog "0..*" --> "1" Patient
+AccessLog "0..*" --> "1" User
+TwoFactorChallenge "0..*" --> "1" User
+Supply "0..*" ..> User : movements recordedBy
+@enduml

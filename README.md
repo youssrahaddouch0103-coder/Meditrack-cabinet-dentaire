@@ -7,7 +7,7 @@ Projet de Systèmes d'Information, ENSAM Meknès, ILSI-4A (encadrant : Pr. S. Am
 
 - Stack : **MEAN** — MongoDB 7 · Express 4 · Angular 17 · Node.js 20 · Docker Compose · Nginx
 - Backlog : projet Jira **MTD**, 4 sprints d'une semaine (Scrum)
-- Documentation : [architecture technique](docs/architecture.md) · [guide de déploiement Docker](docs/deploiement-docker.md) · [scénario de démo](docs/scenario-demo.md) · [diagrammes UML](docs/uml)
+- Documentation : [architecture technique](docs/architecture.md) · [guide de déploiement Docker](docs/deploiement-docker.md) · [scénario de démo](docs/scenario-demo.md) · [diagrammes UML et BPMN](docs/uml)
 
 ## Sommaire
 
