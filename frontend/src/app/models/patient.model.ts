@@ -90,3 +90,16 @@ export interface LinkedAccount {
   lastName: string;
   email: string;
 }
+
+/** Champs envoyés pour créer un dossier patient (téléphone ou e-mail obligatoire). */
+export interface NewPatient {
+  firstName: string;
+  lastName: string;
+  birthDate: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  allergies: string[];
+  medicalHistory: string[];
+  ongoingTreatments: string[];
+}

@@ -1,6 +1,7 @@
 const request = require('supertest');
 const app = require('../src/app');
 const { createUser } = require('./helpers');
+const Availability = require('../src/models/Availability');
 const { buildSlots, findOverlap, addDays, cabinetNow } = require('../src/services/availability');
 
 const week = {
@@ -122,5 +123,22 @@ describe('API des disponibilités', () => {
     const ok = await request(app).get(`/api/availability/${dentist.user.id}/slots?from=${from}&to=${addDays(from, 2)}`).set(patient.auth).expect(200);
     expect(ok.body.days.map((d) => d.date)).toEqual([from, addDays(from, 1), addDays(from, 2)]);
     expect(ok.body.days.every((d) => d.slots.length === 0)).toBe(true);
+  });
+});
+
+describe('GET /api/availability/dentists (MTD-32)', () => {
+  it('liste les dentistes actifs qui ont publié des horaires, pour un utilisateur connecté', async () => {
+    const withHours = await createUser('dentiste', { firstName: 'Nadia', lastName: 'Berrada', title: 'Orthodontiste' });
+    const noHours = await createUser('dentiste', { firstName: 'Sans', lastName: 'Horaires' });
+    const inactive = await createUser('dentiste', { firstName: 'Ancien', lastName: 'Dentiste', active: false });
+    await Availability.create({ dentist: withHours.user.id, slotDuration: 30, weekly: [{ day: 1, start: '09:00', end: '12:00' }], closedDays: [] });
+    await Availability.create({ dentist: noHours.user.id, slotDuration: 30, weekly: [], closedDays: [] });
+    await Availability.create({ dentist: inactive.user.id, slotDuration: 30, weekly: [{ day: 1, start: '09:00', end: '12:00' }], closedDays: [] });
+
+    const patient = await createUser('patient');
+    const { body } = await request(app).get('/api/availability/dentists').set(patient.auth).expect(200);
+    expect(body.dentists).toEqual([{ id: withHours.user.id, firstName: 'Nadia', lastName: 'Berrada', title: 'Orthodontiste', specialty: null }]);
+    expect(body.dentists[0].email).toBeUndefined();
+    await request(app).get('/api/availability/dentists').expect(401);
   });
 });

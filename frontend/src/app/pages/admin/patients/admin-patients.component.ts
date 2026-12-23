@@ -5,11 +5,13 @@ import { RouterLink } from '@angular/router';
 import { Subject, Subscription, debounceTime, distinctUntilChanged } from 'rxjs';
 import { PatientService } from '../../../services/patient.service';
 import { PatientSummary } from '../../../models/patient.model';
+import { AuthService } from '../../../services/auth.service';
+import { NewPatientFormComponent } from './new-patient/new-patient-form.component';
 
 @Component({
   selector: 'app-admin-patients',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, NewPatientFormComponent],
   template: `
     <div class="patients-page">
       <div class="page-header">
@@ -17,7 +19,12 @@ import { PatientSummary } from '../../../models/patient.model';
           <h1 class="page-title">Dossiers patients</h1>
           <p class="page-subtitle">Recherchez un patient par son nom ou son numéro de dossier</p>
         </div>
+        <button type="button" class="btn-new" *ngIf="canCreate && !creating" (click)="creating = true">
+          <span class="material-symbols-outlined">person_add</span> Nouveau dossier
+        </button>
       </div>
+
+      <app-new-patient-form *ngIf="creating" (cancel)="creating = false"></app-new-patient-form>
 
       <div class="search-card">
         <span class="material-symbols-outlined">search</span>
@@ -77,6 +84,7 @@ import { PatientSummary } from '../../../models/patient.model';
     </div>
   `,
   styles: [`
+    .btn-new { display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border: none; border-radius: 10px; background: #0369a1; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
     .patients-page { display: flex; flex-direction: column; gap: 20px; }
     .page-title { font-size: 1.8rem; font-weight: 800; color: #0f172a; margin: 0 0 6px; }
     .page-subtitle { font-size: 0.95rem; color: #64748b; margin: 0; }
@@ -111,7 +119,13 @@ export class AdminPatientsComponent implements OnInit, OnDestroy {
   readonly search$ = new Subject<string>();
   private subscription?: Subscription;
 
-  constructor(private patientService: PatientService) {}
+  /** Seul le dentiste crée des dossiers ; l'assistant(e) consulte. */
+  readonly canCreate: boolean;
+  creating = false;
+
+  constructor(private patientService: PatientService, auth: AuthService) {
+    this.canCreate = auth.hasRole('dentiste');
+  }
 
   ngOnInit(): void {
     this.subscription = this.search$

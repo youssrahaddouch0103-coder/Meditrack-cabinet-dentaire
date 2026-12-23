@@ -35,6 +35,18 @@ exports.updateMine = async (req, res) => {
   res.json({ availability });
 };
 
+/** Dentistes actifs ayant au moins une plage horaire, avec leur spécialité. */
+exports.dentists = async (_req, res) => {
+  const configured = await Availability.find({ 'weekly.0': { $exists: true } }).select('dentist').lean();
+  const dentists = await User.find({ _id: { $in: configured.map((a) => a.dentist) }, role: 'dentiste', active: { $ne: false } })
+    .select('firstName lastName title specialty').populate('specialty', 'name').sort({ lastName: 1, firstName: 1 }).lean();
+  res.json({
+    dentists: dentists.map((d) => ({
+      id: d._id, firstName: d.firstName, lastName: d.lastName, title: d.title, specialty: d.specialty ? d.specialty.name : null
+    }))
+  });
+};
+
 /** Créneaux libres d'un dentiste, jour par jour (7 jours par défaut, 31 au plus). */
 exports.slots = async (req, res) => {
   const dentist = await User.exists({ _id: req.params.dentistId, role: 'dentiste', active: { $ne: false } });

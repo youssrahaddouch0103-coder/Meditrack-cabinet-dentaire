@@ -5,14 +5,16 @@ import { RendezVousService } from '../../../services/rendez-vous.service';
 import { RendezVousResponse } from '../../../models/rendez-vous.model';
 import { AuthService } from '../../../services/auth.service';
 import { DentistDashboardComponent } from './dentist/dentist-dashboard.component';
+import { AssistantDashboardComponent } from './assistant/assistant-dashboard.component';
 
 @Component({
   selector: 'app-admin-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, DentistDashboardComponent],
+  imports: [CommonModule, RouterModule, DentistDashboardComponent, AssistantDashboardComponent],
   template: `
     <app-dentist-dashboard *ngIf="isDentist"></app-dentist-dashboard>
-    <div class="dashboard-page" *ngIf="!isDentist">
+    <app-assistant-dashboard *ngIf="isAssistant"></app-assistant-dashboard>
+    <div class="dashboard-page" *ngIf="!isDentist && !isAssistant">
       
       <div class="page-header">
         <div>
@@ -406,13 +408,16 @@ export class AdminDashboardComponent implements OnInit {
 
   /** Le dentiste voit son propre tableau de bord d'activité (MTD-29). */
   readonly isDentist: boolean;
+  /** L'assistant(e) voit les alertes de stock et l'accès aux dossiers. */
+  readonly isAssistant: boolean;
 
   constructor(private rendezVousService: RendezVousService, auth: AuthService) {
     this.isDentist = auth.hasRole('dentiste');
+    this.isAssistant = !this.isDentist && auth.hasRole('assistant');
   }
 
   ngOnInit(): void {
-    if (!this.isDentist) this.loadData();
+    if (!this.isDentist && !this.isAssistant) this.loadData();
   }
 
   loadData(): void {

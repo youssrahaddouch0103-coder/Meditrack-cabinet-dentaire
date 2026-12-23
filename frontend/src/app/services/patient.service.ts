@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { EntityId } from '../models/common.model';
-import { LinkedAccount, Patient, PatientPage, PatientUpdate } from '../models/patient.model';
+import { LinkedAccount, NewPatient, Patient, PatientPage, PatientUpdate } from '../models/patient.model';
 
 @Injectable({ providedIn: 'root' })
 export class PatientService {
@@ -16,6 +16,11 @@ export class PatientService {
     let params = new HttpParams().set('page', page).set('limit', limit);
     if (search.trim()) params = params.set('search', search.trim());
     return this.http.get<PatientPage>(this.url, { params });
+  }
+
+  /** Création d'un dossier par le dentiste ; le n° de dossier est attribué par l'API. */
+  create(patient: NewPatient): Observable<Patient> {
+    return this.http.post<{ patient: Patient }>(this.url, patient).pipe(map((res) => res.patient));
   }
 
   get(id: EntityId): Observable<Patient> {

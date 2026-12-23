@@ -1,0 +1,54 @@
+@startuml
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #334155
+skinparam ClassBorderColor #0369a1
+skinparam ClassBackgroundColor #f0f9ff
+skinparam ClassHeaderBackgroundColor #e0f2fe
+skinparam UsecaseBorderColor #0369a1
+skinparam UsecaseBackgroundColor #f0f9ff
+skinparam ActorBorderColor #0f172a
+skinparam ActivityBorderColor #0369a1
+skinparam ActivityBackgroundColor #f0f9ff
+skinparam SwimlaneTitleFontStyle bold
+skinparam NoteBackgroundColor #fefce8
+skinparam NoteBorderColor #ca8a04
+skinparam ParticipantBorderColor #0369a1
+skinparam ParticipantBackgroundColor #f0f9ff
+skinparam SequenceLifeLineBorderColor #94a3b8
+skinparam ComponentBorderColor #0369a1
+skinparam ComponentBackgroundColor #f0f9ff
+skinparam NodeBorderColor #0f172a
+skinparam NodeBackgroundColor #f8fafc
+skinparam DatabaseBorderColor #15803d
+skinparam DatabaseBackgroundColor #f0fdf4
+skinparam PackageBorderColor #64748b
+autonumber
+actor Patient
+participant "Angular SPA\n(PatientAppointments)" as UI
+participant "Nginx" as NG
+participant "Express API\n/api/appointments" as API
+database "MongoDB" as DB
+participant "Mailer / SMS\nscheduler" as MS
+Patient -> UI : choose dentist and week
+UI -> NG : GET /api/availability/:dentistId/slots?from&to
+NG -> API : proxy (JWT in Authorization header)
+API -> DB : Availability + confirmed Appointments
+API --> UI : free slots per day
+Patient -> UI : pick slot, enter reason, confirm
+UI -> API : POST /api/appointments {dentist, date, start, reason}
+API -> API : authenticate + authorize('patient') + validate
+API -> DB : insert Appointment (unique index dentist+date+start)
+alt slot already taken
+  DB --> API : duplicate key
+  API --> UI : 409 Conflict
+  UI -> UI : reload slots, show message
+else slot free
+  DB --> API : created
+  API -> MS : queue confirmation email + reminder SMS (D-1)
+  API --> UI : 201 Created
+  UI --> Patient : "Appointment confirmed on …"
+end
+@enduml

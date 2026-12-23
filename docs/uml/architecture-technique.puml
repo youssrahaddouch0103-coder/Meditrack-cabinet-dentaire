@@ -1,0 +1,50 @@
+@startuml
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #334155
+skinparam ClassBorderColor #0369a1
+skinparam ClassBackgroundColor #f0f9ff
+skinparam ClassHeaderBackgroundColor #e0f2fe
+skinparam UsecaseBorderColor #0369a1
+skinparam UsecaseBackgroundColor #f0f9ff
+skinparam ActorBorderColor #0f172a
+skinparam ActivityBorderColor #0369a1
+skinparam ActivityBackgroundColor #f0f9ff
+skinparam SwimlaneTitleFontStyle bold
+skinparam NoteBackgroundColor #fefce8
+skinparam NoteBorderColor #ca8a04
+skinparam ParticipantBorderColor #0369a1
+skinparam ParticipantBackgroundColor #f0f9ff
+skinparam SequenceLifeLineBorderColor #94a3b8
+skinparam ComponentBorderColor #0369a1
+skinparam ComponentBackgroundColor #f0f9ff
+skinparam NodeBorderColor #0f172a
+skinparam NodeBackgroundColor #f8fafc
+skinparam DatabaseBorderColor #15803d
+skinparam DatabaseBackgroundColor #f0fdf4
+skinparam PackageBorderColor #64748b
+left to right direction
+actor "Browser\n(patient, staff)" as B
+node "Docker host  (docker compose)" {
+  node "web  :  nginx 1.27-alpine\nport 8080 → 80" as WEB {
+    component "Angular 17 SPA\n(compiled static files)" as SPA
+    component "Reverse proxy\n/api → api:3000" as RP
+  }
+  node "api  :  node 20-alpine\n(non-root, healthcheck)" as API {
+    component "Express 4 REST API\nroutes → middlewares → controllers\n→ services → Mongoose models" as EX
+  }
+  database "mongo  :  mongo 7\nvolume mongo-data" as DB
+  folder "volume uploads" as UP
+}
+cloud "SMTP server\n(email, 2FA codes)" as SMTP
+cloud "Twilio (test)\nSMS reminders" as TW
+B --> SPA : HTTPS / HTTP
+B --> RP : REST + JWT
+RP --> EX : HTTP
+EX --> DB : Mongoose
+EX --> UP
+EX --> SMTP
+EX --> TW
+@enduml
