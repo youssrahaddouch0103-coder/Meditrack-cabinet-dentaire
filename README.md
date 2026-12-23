@@ -3,7 +3,7 @@
 Application web de gestion d'un cabinet dentaire : prise de rendez-vous en ligne, agenda des dentistes, dossiers patients avec schéma dentaire, comptes-rendus de consultation, ordonnances PDF vérifiables, plans de traitement et devis, stock des fournitures et tableaux de bord d'activité.
 
 Projet de Systèmes d'Information, ENSAM Meknès, ILSI-4A (encadrant : Pr. S. Amri).
-Équipe : Youssra Haddouch (Scrum Master, front-end) · Malak Elmossadak (back-end, sécurité, UML) · Ikram Ech-charqy (DevOps, qualité, recette).
+Équipe : Youssra Haddouch (Scrum Master, front-end) · Malak El Moussadak (back-end, sécurité, UML) · Ikram Ech-Charqy (DevOps, qualité, recette).
 
 - Stack : **MEAN** — MongoDB 7 · Express 4 · Angular 17 · Node.js 20 · Docker Compose · Nginx
 - Backlog : projet Jira **MTD**, 4 sprints d'une semaine (Scrum)
