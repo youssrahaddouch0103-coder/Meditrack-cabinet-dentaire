@@ -6,16 +6,11 @@ export const STAFF_ROLES: Role[] = ['admin', 'dentiste', 'assistant'];
 /** Rôles autorisés pour chaque page de l'espace de gestion. */
 export const ADMIN_PAGE_ROLES: Record<string, Role[]> = {
   'tableau-de-bord': STAFF_ROLES,
-  'rendez-vous': ['admin'],
   patients: ['dentiste', 'assistant'],
   agenda: ['dentiste'],
   disponibilites: ['dentiste'],
   stock: ['assistant'],
-  soins: ['admin'],
-  messages: ['admin'],
-  avis: ['admin'],
-  equipe: ['admin'],
-  contenu: ['admin']
+  equipe: ['admin']
 };
 
 export const ROLE_LABELS: Record<Role, string> = {
