@@ -1,6 +1,8 @@
 const request = require('supertest');
 const app = require('../src/app');
 const { createUser } = require('./helpers');
+const Specialty = require('../src/models/Specialty');
+const User = require('../src/models/User');
 
 describe('Rôles', () => {
   it('refuse /api/users aux non-admins avec 403', async () => {
@@ -25,6 +27,16 @@ describe('Rôles', () => {
     expect(all.body.users).toHaveLength(3);
     const doctors = await request(app).get('/api/users?role=dentiste').set(auth);
     expect(doctors.body.users).toHaveLength(1);
+  });
+
+  it('liste les dentistes avec leur spécialité, comme après le seed (MTD-58)', async () => {
+    const { auth } = await createUser('admin');
+    const { user } = await createUser('dentiste');
+    const ortho = await Specialty.create({ slug: 'orthodontie', name: 'Orthodontie' });
+    await User.updateOne({ _id: user.id }, { specialty: ortho._id });
+    const res = await request(app).get('/api/users?role=dentiste').set(auth);
+    expect(res.status).toBe(200);
+    expect(res.body.users[0].specialty).toMatchObject({ name: 'Orthodontie', slug: 'orthodontie' });
   });
 
   it('laisse un admin attribuer un rôle', async () => {
