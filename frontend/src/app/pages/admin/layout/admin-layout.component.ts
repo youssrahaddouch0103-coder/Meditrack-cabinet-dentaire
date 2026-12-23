@@ -1,9 +1,7 @@
-import { Component, OnInit, HostListener } from '@angular/core';
+import { Component, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
-import { ContactService } from '../../../services/contact.service';
-import { AvisService } from '../../../services/avis.service';
 import { ADMIN_PAGE_ROLES, ROLE_LABELS } from '../../../config/access.config';
 
 @Component({
@@ -31,10 +29,6 @@ import { ADMIN_PAGE_ROLES, ROLE_LABELS } from '../../../config/access.config';
               <span class="material-symbols-outlined">dashboard</span>
               <span>Tableau de bord</span>
             </a>
-            <a *ngIf="can('rendez-vous')" routerLink="/admin/rendez-vous" routerLinkActive="active" class="nav-item" (click)="closeMobileMenu()">
-              <span class="material-symbols-outlined">calendar_month</span>
-              <span>Rendez-vous</span>
-            </a>
             <a *ngIf="can('patients')" routerLink="/admin/patients" routerLinkActive="active" class="nav-item" (click)="closeMobileMenu()">
               <span class="material-symbols-outlined">folder_shared</span>
               <span>Patients</span>
@@ -51,27 +45,9 @@ import { ADMIN_PAGE_ROLES, ROLE_LABELS } from '../../../config/access.config';
               <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
               <span>Stock</span>
             </a>
-            <a *ngIf="can('soins')" routerLink="/admin/soins" routerLinkActive="active" class="nav-item" (click)="closeMobileMenu()">
-              <span class="material-symbols-outlined">collections</span>
-              <span>Soins & Photos</span>
-            </a>
-            <a *ngIf="can('messages')" routerLink="/admin/messages" routerLinkActive="active" class="nav-item" (click)="closeMobileMenu()">
-              <span class="material-symbols-outlined">mail</span>
-              <span>Messages</span>
-              <span class="unread-nav-badge" *ngIf="unreadMessagesCount > 0">{{ unreadMessagesCount }}</span>
-            </a>
-            <a *ngIf="can('avis')" routerLink="/admin/avis" routerLinkActive="active" class="nav-item" (click)="closeMobileMenu()">
-              <span class="material-symbols-outlined">rate_review</span>
-              <span>Avis</span>
-              <span class="unread-nav-badge" *ngIf="pendingAvisCount > 0">{{ pendingAvisCount }}</span>
-            </a>
             <a *ngIf="can('equipe')" routerLink="/admin/equipe" routerLinkActive="active" class="nav-item" (click)="closeMobileMenu()">
               <span class="material-symbols-outlined">badge</span>
-              <span>Équipe</span>
-            </a>
-            <a *ngIf="can('contenu')" routerLink="/admin/contenu" routerLinkActive="active" class="nav-item" (click)="closeMobileMenu()">
-              <span class="material-symbols-outlined">settings_suggest</span>
-              <span>Contenu du cabinet</span>
+              <span>Comptes et rôles</span>
             </a>
             <a routerLink="/" class="nav-item external-link" target="_blank" (click)="closeMobileMenu()">
               <span class="material-symbols-outlined">open_in_new</span>
@@ -110,10 +86,6 @@ import { ADMIN_PAGE_ROLES, ROLE_LABELS } from '../../../config/access.config';
             <span class="material-symbols-outlined">dashboard</span>
             <span>Tableau de bord</span>
           </a>
-          <a *ngIf="can('rendez-vous')" routerLink="/admin/rendez-vous" routerLinkActive="active" class="mobile-nav-item" (click)="closeMobileMenu()">
-            <span class="material-symbols-outlined">calendar_month</span>
-            <span>Rendez-vous</span>
-          </a>
           <a *ngIf="can('patients')" routerLink="/admin/patients" routerLinkActive="active" class="mobile-nav-item" (click)="closeMobileMenu()">
             <span class="material-symbols-outlined">folder_shared</span>
             <span>Patients</span>
@@ -130,27 +102,9 @@ import { ADMIN_PAGE_ROLES, ROLE_LABELS } from '../../../config/access.config';
             <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
             <span>Stock</span>
           </a>
-          <a *ngIf="can('soins')" routerLink="/admin/soins" routerLinkActive="active" class="mobile-nav-item" (click)="closeMobileMenu()">
-            <span class="material-symbols-outlined">collections</span>
-            <span>Soins & Photos</span>
-          </a>
-          <a *ngIf="can('messages')" routerLink="/admin/messages" routerLinkActive="active" class="mobile-nav-item" (click)="closeMobileMenu()">
-            <span class="material-symbols-outlined">mail</span>
-            <span>Messages</span>
-            <span class="unread-nav-badge" *ngIf="unreadMessagesCount > 0">{{ unreadMessagesCount }}</span>
-          </a>
-          <a *ngIf="can('avis')" routerLink="/admin/avis" routerLinkActive="active" class="mobile-nav-item" (click)="closeMobileMenu()">
-            <span class="material-symbols-outlined">rate_review</span>
-            <span>Avis</span>
-            <span class="unread-nav-badge" *ngIf="pendingAvisCount > 0">{{ pendingAvisCount }}</span>
-          </a>
           <a *ngIf="can('equipe')" routerLink="/admin/equipe" routerLinkActive="active" class="mobile-nav-item" (click)="closeMobileMenu()">
             <span class="material-symbols-outlined">badge</span>
-            <span>Équipe</span>
-          </a>
-          <a *ngIf="can('contenu')" routerLink="/admin/contenu" routerLinkActive="active" class="mobile-nav-item" (click)="closeMobileMenu()">
-            <span class="material-symbols-outlined">settings_suggest</span>
-            <span>Contenu du cabinet</span>
+            <span>Comptes et rôles</span>
           </a>
           <a routerLink="/" class="mobile-nav-item external-link" target="_blank" (click)="closeMobileMenu()">
             <span class="material-symbols-outlined">open_in_new</span>
@@ -286,16 +240,6 @@ import { ADMIN_PAGE_ROLES, ROLE_LABELS } from '../../../config/access.config';
       }
     }
 
-    .unread-nav-badge {
-      background: #ef4444;
-      color: #ffffff;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 10px;
-      min-width: 18px;
-      text-align: center;
-    }
 
     /* User Actions & Logout (Right Extremity) */
     .admin-user-actions {
@@ -449,21 +393,13 @@ import { ADMIN_PAGE_ROLES, ROLE_LABELS } from '../../../config/access.config';
     }
   `]
 })
-export class AdminLayoutComponent implements OnInit {
-  unreadMessagesCount = 0;
-  pendingAvisCount = 0;
+export class AdminLayoutComponent {
   isMobileMenuOpen = false;
 
   constructor(
     private authService: AuthService,
-    private contactService: ContactService,
-    private avisService: AvisService,
     private router: Router
   ) {}
-
-  ngOnInit(): void {
-    this.chargerCompteurs();
-  }
 
   /** Affiche un lien du menu seulement si le rôle connecté y a accès. */
   can(page: string): boolean {
@@ -474,24 +410,6 @@ export class AdminLayoutComponent implements OnInit {
   get roleLabel(): string {
     const role = this.authService.getRole();
     return role ? ROLE_LABELS[role] : '';
-  }
-
-  chargerCompteurs(): void {
-    // Les compteurs messages / avis ne concernent que l'administrateur
-    if (!this.authService.hasRole('admin')) return;
-    this.contactService.compterMessagesNonLusAdmin().subscribe({
-      next: (res) => {
-        this.unreadMessagesCount = res.count;
-      },
-      error: () => {}
-    });
-
-    this.avisService.compterAvisEnAttenteAdmin().subscribe({
-      next: (res) => {
-        this.pendingAvisCount = res.count;
-      },
-      error: () => {}
-    });
   }
 
   get userEmail(): string {

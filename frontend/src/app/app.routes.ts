@@ -5,7 +5,6 @@ import { AdminForgotPasswordComponent } from './pages/admin/forgot-password/admi
 import { AdminResetPasswordComponent } from './pages/admin/reset-password/admin-reset-password.component';
 import { AdminLayoutComponent } from './pages/admin/layout/admin-layout.component';
 import { AdminDashboardComponent } from './pages/admin/dashboard/admin-dashboard.component';
-import { AdminRendezVousComponent } from './pages/admin/rendez-vous/admin-rendez-vous.component';
 import { roleGuard } from './guards/role.guard';
 import { ADMIN_PAGE_ROLES, STAFF_ROLES } from './config/access.config';
 
@@ -70,12 +69,6 @@ export const routes: Routes = [
         component: AdminDashboardComponent
       },
       {
-        path: 'rendez-vous',
-        canActivate: [roleGuard],
-        data: { roles: ADMIN_PAGE_ROLES['rendez-vous'] },
-        component: AdminRendezVousComponent
-      },
-      {
         path: 'patients',
         canActivate: [roleGuard],
         data: { roles: ADMIN_PAGE_ROLES['patients'] },
@@ -112,34 +105,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/admin/stock/admin-stock.component').then(m => m.AdminStockComponent)
       },
       {
-        path: 'soins',
-        canActivate: [roleGuard],
-        data: { roles: ADMIN_PAGE_ROLES['soins'] },
-        loadComponent: () => import('./pages/admin/soins/admin-soins.component').then(m => m.AdminSoinsComponent)
-      },
-      {
-        path: 'messages',
-        canActivate: [roleGuard],
-        data: { roles: ADMIN_PAGE_ROLES['messages'] },
-        loadComponent: () => import('./pages/admin/messages/admin-messages.component').then(m => m.AdminMessagesComponent)
-      },
-      {
-        path: 'avis',
-        canActivate: [roleGuard],
-        data: { roles: ADMIN_PAGE_ROLES['avis'] },
-        loadComponent: () => import('./pages/admin/avis/admin-avis.component').then(m => m.AdminAvisComponent)
-      },
-      {
         path: 'equipe',
         canActivate: [roleGuard],
         data: { roles: ADMIN_PAGE_ROLES['equipe'] },
-        loadComponent: () => import('./pages/admin/team/admin-team.component').then(m => m.AdminTeamComponent)
-      },
-      {
-        path: 'contenu',
-        canActivate: [roleGuard],
-        data: { roles: ADMIN_PAGE_ROLES['contenu'] },
-        loadComponent: () => import('./pages/admin/settings/admin-cabinet-settings.component').then(m => m.AdminCabinetSettingsComponent)
+        loadComponent: () => import('./pages/admin/accounts/admin-accounts.component').then(m => m.AdminAccountsComponent)
       }
     ]
   },
